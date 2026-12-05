@@ -15,7 +15,11 @@ const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
  * an absent value behaves exactly as before.
  */
 export function asId<T>(value: T): string | Extract<T, undefined | null> {
-  return (value === undefined || value === null ? value : String(value)) as any;
+  // Never hand back `value` itself: only a fresh string (or undefined / null)
+  // leaves this function, which CodeQL can also see.
+  if (value === undefined) return undefined as any;
+  if (value === null) return null as any;
+  return String(value);
 }
 
 /**
