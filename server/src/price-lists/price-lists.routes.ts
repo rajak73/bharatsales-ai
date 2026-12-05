@@ -16,7 +16,7 @@ const createPriceListSchema = z.object({
   status: z.enum(['Active', 'Inactive']),
   validFrom: z.string(),
   validTo: z.string().optional(),
-  pricingRules: z.record(z.any()).optional(),
+  pricingRules: z.record(z.string(), z.any()).optional(),
 });
 
 const updatePriceListSchema = createPriceListSchema.partial();
