@@ -55,7 +55,7 @@ const ticketStatusSchema = z.object({ status: z.enum(TICKET_STATUSES) });
 const platformSettingsSchema = z.object({
   defaultTrialDays: z.number().int().min(0).optional(),
   maintenanceMode: z.boolean().optional(),
-  defaultPlanUserLimits: z.record(z.number().int().min(0)).optional(),
+  defaultPlanUserLimits: z.record(z.string(), z.number().int().min(0)).optional(),
 });
 
 export function createSuperadminRouter(deps: {
