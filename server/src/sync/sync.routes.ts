@@ -54,7 +54,7 @@ const syncVisitSchema = z.object({
   checkOutLocation: location.optional(),
   photoUrl: optStr,
   status: z.enum(['Active', 'Completed']),
-  activities: z.array(z.record(z.any())).optional(),
+  activities: z.array(z.record(z.string(), z.any())).optional(),
 });
 
 // status is never client-set (derived from paymentMode by
