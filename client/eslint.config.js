@@ -16,7 +16,10 @@ export default tseslint.config(
       'react-hooks': reactHooks,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
+      // The two classic hook rules. eslint-plugin-react-hooks 7 also ships React
+      // Compiler rules in `recommended` (immutability, set-state-in-effect, ...);
+      // they flag ~50 existing patterns and are left for a separate pass.
+      'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       // Existing pages lean on `any` for loosely typed API payloads;
       // tightening those is a separate pass.

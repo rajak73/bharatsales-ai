@@ -40,7 +40,7 @@ export function decodeJwtPayload<T = Record<string, unknown>>(token: string): T 
  * token or it cannot be decoded (the caller should send the user to /login).
  */
 export function readCurrentUser(): CurrentUser | null {
-  let token: string | null = null;
+  let token: string | null;
   try {
     token = localStorage.getItem(TOKEN_KEY);
   } catch {

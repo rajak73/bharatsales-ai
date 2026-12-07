@@ -19,6 +19,11 @@ updates:
       # support TypeScript 7 yet. Revisit when both do.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # apps/mobile lints with eslint-config-expo, whose eslint-plugin-react and
+      # eslint-plugin-import support only ESLint 9. client was moved to ESLint 10
+      # by hand; upgrade majors by hand once Expo's config supports them.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
