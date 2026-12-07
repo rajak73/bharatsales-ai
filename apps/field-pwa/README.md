@@ -1,6 +1,6 @@
 # BharatSales AI: Field PWA
 
-An offline-first progressive web app for **Sales Representatives**, built with React 19, Vite and vite-plugin-pwa (service worker `src/sw.ts`). It covers the rep's day: attendance, beat, outlet visits with photos, cart and orders, and collections. Offline writes go to a Dexie (IndexedDB) queue and sync with retry and backoff (see [docs/OFFLINE_SYNC.md](../../docs/OFFLINE_SYNC.md)).
+An offline-first progressive web app for **Sales Representatives**, built with React 19, Vite and vite-plugin-pwa. The service worker (`src/sw.ts`) precaches the app shell, so the app opens and deep links such as `/beat` load with no network. It covers the rep's day: attendance, beat, outlet visits with photos, cart and orders, and collections. Offline writes go to a Dexie (IndexedDB) queue and sync with retry and backoff (see [docs/OFFLINE_SYNC.md](../../docs/OFFLINE_SYNC.md)).
 
 The Android app (`apps/mobile`) implements the same rep workflows natively. See [docs/KNOWN_LIMITATIONS.md](../../docs/KNOWN_LIMITATIONS.md).
 

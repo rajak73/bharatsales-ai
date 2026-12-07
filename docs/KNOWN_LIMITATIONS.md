@@ -25,6 +25,7 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 ## Field PWA
 
 - Needs a browser with service-worker and IndexedDB support. Tokens are kept in `localStorage`.
+- After a deploy, an already-installed PWA shows the new version only after it is reloaded once or twice, while the service worker installs the new build.
 
 ## Web dashboard
 
