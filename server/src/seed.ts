@@ -51,6 +51,17 @@ export async function seedDatabase(db: Db, opts: { quiet?: boolean } = {}) {
     subscriptionUsersLimit: 50,
     timezone: 'Asia/Kolkata',
     currency: 'INR',
+    // Organization policies. The Settings page and the server read them from
+    // the tenant (SettingsService, OrdersService), so they live here.
+    industry: 'FMCG',
+    fiscalYearStart: '04-01',
+    geofenceRadius: '50', // 50 meters
+    gpsAccuracy: '20', // Requires 20m accuracy or better
+    workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    shiftStart: '09:00',
+    shiftEnd: '18:00',
+    orderApprovalThreshold: '10000',
+    discountAuthority: '10',
     createdAt: new Date(),
     updatedAt: new Date()
   });
@@ -377,25 +388,6 @@ export async function seedDatabase(db: Db, opts: { quiet?: boolean } = {}) {
     reservedStock: 0,
     expiry: '2027-01-01',
     status: 'Active',
-    createdAt: new Date(),
-    updatedAt: new Date()
-  });
-
-  // 7. Organization Policies
-  await db.collection('settings').insertOne({
-    organizationId: org1Id,
-    companyName: 'Bharat Foods Pvt Ltd',
-    industry: 'FMCG',
-    timezone: 'Asia/Kolkata',
-    currency: 'INR',
-    fiscalYearStart: '04-01',
-    geofenceRadius: '50', // 50 meters
-    gpsAccuracy: '20', // Requires 20m accuracy or better
-    workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-    shiftStart: '09:00',
-    shiftEnd: '18:00',
-    orderApprovalThreshold: '10000',
-    discountAuthority: '10',
     createdAt: new Date(),
     updatedAt: new Date()
   });

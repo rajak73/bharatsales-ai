@@ -6,7 +6,7 @@ import { bootTestApp, TestApp, seedTestDatabase } from './test/test-app';
  * Regression tests for the bugs found while verifying the v1.0.6 APK build
  * against the API (mobile dispatch, refresh-token grace, login enumeration,
  * rep DSR, distributor returns, price approvals, report exports, platform
- * audit).
+ * audit), and for the demo data the seed writes.
  */
 describe('Release regressions (e2e)', () => {
   jest.setTimeout(120000);
@@ -184,6 +184,20 @@ describe('Release regressions (e2e)', () => {
     const res = await request(server()).get('/api/v1/performance/dsr').set('Authorization', `Bearer ${repToken}`).expect(200);
     expect(res.body.metrics).toBeDefined();
     await request(server()).get('/api/v1/performance/team-dsr').set('Authorization', `Bearer ${repToken}`).expect(403);
+  });
+
+  it('shows the seeded organization policies on the Settings page', async () => {
+    // GET /settings and the order approval rules read the tenant document.
+    const res = await request(server()).get('/settings').set('Authorization', `Bearer ${adminToken}`).expect(200);
+    expect(res.body).toMatchObject({
+      orderApprovalThreshold: '10000',
+      discountAuthority: '10',
+      geofenceRadius: '50',
+      gpsAccuracy: '20',
+      shiftStart: '09:00',
+      shiftEnd: '18:00',
+      fiscalYearStart: '04-01',
+    });
   });
 
   it('shows a distributor the returns for orders routed to them, and only those', async () => {
