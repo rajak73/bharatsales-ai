@@ -71,7 +71,7 @@ export class DistributorsService {
     return this.distributorModel.findOneAndUpdate(
       { _id: id, organizationId },
       { $set: toSafeUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
   }
 

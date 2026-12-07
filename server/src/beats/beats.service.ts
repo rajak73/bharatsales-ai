@@ -119,7 +119,7 @@ export class BeatsService {
     const updated = await this.beatModel.findOneAndUpdate(
       { _id: beatId, organizationId },
       { $set: toSafeUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     
     if (!updated) {
@@ -133,7 +133,7 @@ export class BeatsService {
     const updated = await this.beatModel.findOneAndUpdate(
       { _id: beatId, organizationId },
       { $set: { status: 'Active' }, $inc: { version: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
 
     if (!updated) {

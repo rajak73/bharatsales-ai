@@ -258,7 +258,7 @@ export class ReturnsService {
     const returnOrder = await this.returnModel.findOneAndUpdate(
       { _id: id, organizationId },
       { $set: returnUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!returnOrder) throw new NotFoundException('Return order not found');
     return returnOrder;

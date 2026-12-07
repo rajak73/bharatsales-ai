@@ -190,7 +190,7 @@ describe('BeatsService', () => {
       expect(mockBeatModel.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: 'beat1', organizationId: 'org1' },
         { $set: { name: 'Route A', sequence: [{ outletId: 'o1', sequenceOrder: 1 }] } },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
   });

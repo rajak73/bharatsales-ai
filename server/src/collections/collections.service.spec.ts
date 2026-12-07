@@ -294,7 +294,7 @@ describe('CollectionsService', () => {
       expect(mockCollectionModel.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: 'col1', organizationId: 'org1' },
         { $set: { referenceNumber: 'UTR-9' } },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
   });

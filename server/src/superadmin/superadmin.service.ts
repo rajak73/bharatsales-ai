@@ -75,7 +75,7 @@ export class SuperadminService {
       throw new NotFoundException(`Invalid status: ${status}`);
     }
 
-    const tenant = await this.tenantModel.findByIdAndUpdate(String(id), { status: String(status) }, { new: true }).exec();
+    const tenant = await this.tenantModel.findByIdAndUpdate(String(id), { status: String(status) }, { returnDocument: 'after' }).exec();
     if (!tenant) {
       throw new NotFoundException('Organization not found');
     }
@@ -195,7 +195,7 @@ export class SuperadminService {
     if (data.billingCycle) update.billingCycle = String(data.billingCycle);
     if (data.subscriptionUsersLimit !== undefined) update.subscriptionUsersLimit = Number(data.subscriptionUsersLimit);
 
-    const tenant = await this.tenantModel.findByIdAndUpdate(String(id), update, { new: true }).exec();
+    const tenant = await this.tenantModel.findByIdAndUpdate(String(id), update, { returnDocument: 'after' }).exec();
     if (!tenant) {
       throw new NotFoundException('Organization not found');
     }

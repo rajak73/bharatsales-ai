@@ -34,7 +34,7 @@ export class NotificationsService {
     return this.appNotificationModel.findOneAndUpdate(
       { _id: notificationId, organizationId, userId },
       { read: true },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
   }
 

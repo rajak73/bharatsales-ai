@@ -224,7 +224,7 @@ export class OutletsService {
     const updated = await this.outletModel.findOneAndUpdate(
       { _id: id, organizationId },
       { $set: toSafeUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) {
       throw new NotFoundException('Outlet not found during update');

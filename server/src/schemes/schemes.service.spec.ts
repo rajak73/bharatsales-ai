@@ -42,7 +42,7 @@ describe('SchemesService', () => {
     expect(mockSchemeModel.findOneAndUpdate).toHaveBeenCalledWith(
       { _id: 's1', organizationId: 'org1' },
       { $set: { name: 'Updated' } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     expect(result).toEqual({ _id: 's1', name: 'Updated' });
   });

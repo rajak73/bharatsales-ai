@@ -4,6 +4,7 @@ import type { Express } from 'express';
 import { buildContainer, Container } from '../container';
 import { createApp } from '../app';
 import { seedDatabase } from '../seed';
+import { TEST_CONNECT_OPTIONS } from './connect-options';
 
 export interface TestApp {
   app: Express;
@@ -26,7 +27,7 @@ export async function bootTestApp(): Promise<TestApp> {
   if (!uri) throw new Error('MONGODB_URI is not set (jest globalSetup should have started a memory server)');
 
   const dbName = `bharatsales_test_${process.env.JEST_WORKER_ID || '1'}`;
-  const connection = await mongoose.createConnection(uri, { dbName }).asPromise();
+  const connection = await mongoose.createConnection(uri, { ...TEST_CONNECT_OPTIONS, dbName }).asPromise();
   const container = buildContainer(connection);
   // Build indexes up front (unique indexes are part of the behaviour under test).
   await Promise.all(Object.values(container.models).map((m) => m.init()));

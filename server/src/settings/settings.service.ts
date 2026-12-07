@@ -63,7 +63,7 @@ export class SettingsService {
     const org = await this.tenantModel.findByIdAndUpdate(
       organizationId,
       { $set: updateData },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     
     if (!org) {

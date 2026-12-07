@@ -28,7 +28,7 @@ export class PriceListsService {
     const priceList = await this.priceListModel.findOneAndUpdate(
       { _id: String(id), organizationId },
       { $set: toSafeUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!priceList) throw new NotFoundException('Price list not found');
     return priceList;

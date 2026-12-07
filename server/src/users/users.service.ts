@@ -289,7 +289,7 @@ export class UsersService {
     const user = await this.userModel.findOneAndUpdate(
       { _id: id, organizationId },
       { $set: updateData },
-      { new: true }
+      { returnDocument: 'after' }
     ).select('-password').exec();
 
     if (!user) {

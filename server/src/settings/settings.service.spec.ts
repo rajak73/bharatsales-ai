@@ -66,7 +66,7 @@ describe('SettingsService', () => {
       expect(mockTenantModel.findByIdAndUpdate).toHaveBeenCalledWith(
         'org1',
         { $set: { name: 'Acme', industry: 'FMCG', workingDays: ['Monday'] } },
-        { new: true }
+        { returnDocument: 'after' }
       );
     });
   });

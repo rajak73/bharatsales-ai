@@ -28,7 +28,7 @@ export class TaxRatesService {
     const taxRate = await this.taxRateModel.findOneAndUpdate(
       { _id: String(id), organizationId },
       { $set: toSafeUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!taxRate) throw new NotFoundException('Tax rate not found');
     return taxRate;

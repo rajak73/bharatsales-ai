@@ -230,9 +230,11 @@ export class OrdersService {
 
     // 5. Credit Exposure Calculation (BR-006)
     // Fetch all open orders to calculate unbilled exposure
+    // 'Pending' used to be listed too, but it is not an Order status and never
+    // matched anything.
     const openOrders = await this.orderModel.find({
-      outletId: outlet._id,
-      status: { $in: ['Pending', 'Submitted', 'Approved', 'Dispatched'] }
+      outletId: String(outlet._id),
+      status: { $in: ['Submitted', 'Approved', 'Dispatched'] }
     });
 
     const unbilledOrderExposure = openOrders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || (ord as any).total || 0), 0);
@@ -241,8 +243,8 @@ export class OrdersService {
     let projectedDistributorExposure = totals.grandTotal;
     if (assignedDistributor) {
       const openDistributorOrders = await this.orderModel.find({
-        assignedDistributorId: assignedDistributor._id,
-        status: { $in: ['Pending', 'Submitted', 'Approved', 'Dispatched'] }
+        assignedDistributorId: String(assignedDistributor._id),
+        status: { $in: ['Submitted', 'Approved', 'Dispatched'] }
       });
       const unbilledDistributorExposure = openDistributorOrders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || (ord as any).total || 0), 0);
       projectedDistributorExposure += ((assignedDistributor as any).commercial?.outstandingBalance || 0) + unbilledDistributorExposure;
@@ -532,7 +534,7 @@ export class OrdersService {
               },
             },
           } as any,
-          { new: true },
+          { returnDocument: 'after' },
         );
         return held as any;
       }

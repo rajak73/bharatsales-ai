@@ -366,7 +366,7 @@ export class CollectionsService {
     const collection = await this.collectionModel.findOneAndUpdate(
       { _id: id, organizationId },
       { $set: update },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!collection) throw new NotFoundException('Collection not found');
     return collection;

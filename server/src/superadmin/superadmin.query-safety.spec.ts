@@ -26,6 +26,6 @@ describe('SuperadminService query safety', () => {
 
     await service.updateSubscription('t1', { plan: 'Growth', subscriptionUsersLimit: '5' as any });
 
-    expect(tenantModel.findByIdAndUpdate).toHaveBeenCalledWith('t1', { plan: 'Growth', subscriptionUsersLimit: 5 }, { new: true });
+    expect(tenantModel.findByIdAndUpdate).toHaveBeenCalledWith('t1', { plan: 'Growth', subscriptionUsersLimit: 5 }, { returnDocument: 'after' });
   });
 });

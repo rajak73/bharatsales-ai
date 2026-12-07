@@ -110,7 +110,7 @@ export class ApprovalsService {
     const approval = await this.approvalModel.findOneAndUpdate(
       { _id: String(id), organizationId },
       { $set: update },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!approval) throw new NotFoundException('Approval not found');
     return approval;
@@ -136,7 +136,7 @@ export class ApprovalsService {
     const rule = await this.ruleModel.findOneAndUpdate(
       { _id: String(id), organizationId },
       { $set: ruleUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!rule) throw new NotFoundException('Approval rule not found');
     return rule;
