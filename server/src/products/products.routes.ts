@@ -13,7 +13,7 @@ const pricingSchema = z.object({
   pts: z.number().min(0),
   ptr: z.number().min(0),
   gstPercentage: z.number().min(0),
-  tierPricing: z.record(z.number()).optional(),
+  tierPricing: z.record(z.string(), z.number()).optional(),
 });
 
 const stockSchema = z.object({

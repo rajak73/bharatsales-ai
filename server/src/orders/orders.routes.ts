@@ -47,7 +47,7 @@ const updateStatusSchema = z.object({
 
 const approveSchema = z.object({
   manualAllocations: z
-    .record(z.array(z.object({ batch: z.string().min(1), quantity: z.number() })))
+    .record(z.string(), z.array(z.object({ batch: z.string().min(1), quantity: z.number() })))
     .optional(),
   reason: z.string().optional(),
 });
