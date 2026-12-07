@@ -10,6 +10,24 @@ import { AttendanceService } from '../attendance/attendance.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { asId } from '../core/query-safety';
 
+/**
+ * Orders whose value counts toward credit exposure (BR-006): everything the
+ * outlet has ordered that is still on its way to delivery, including orders
+ * waiting for approval or held for credit or stock, since any of them can
+ * still be approved and shipped. Delivered and Partial_Delivery are final
+ * states: counting them would keep their value in exposure for good, even after
+ * payment. Delivered goods reach exposure through the outlet's outstanding
+ * balance once they are invoiced.
+ */
+export const CREDIT_EXPOSURE_STATUSES: readonly Order['status'][] = [
+  'Submitted',
+  'Pending_Approval',
+  'Hold_Credit',
+  'Hold_Stock',
+  'Approved',
+  'Dispatched',
+];
+
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
 
@@ -230,11 +248,9 @@ export class OrdersService {
 
     // 5. Credit Exposure Calculation (BR-006)
     // Fetch all open orders to calculate unbilled exposure
-    // 'Pending' used to be listed too, but it is not an Order status and never
-    // matched anything.
     const openOrders = await this.orderModel.find({
       outletId: String(outlet._id),
-      status: { $in: ['Submitted', 'Approved', 'Dispatched'] }
+      status: { $in: [...CREDIT_EXPOSURE_STATUSES] }
     });
 
     const unbilledOrderExposure = openOrders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || (ord as any).total || 0), 0);
@@ -244,7 +260,7 @@ export class OrdersService {
     if (assignedDistributor) {
       const openDistributorOrders = await this.orderModel.find({
         assignedDistributorId: String(assignedDistributor._id),
-        status: { $in: ['Submitted', 'Approved', 'Dispatched'] }
+        status: { $in: [...CREDIT_EXPOSURE_STATUSES] }
       });
       const unbilledDistributorExposure = openDistributorOrders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || (ord as any).total || 0), 0);
       projectedDistributorExposure += ((assignedDistributor as any).commercial?.outstandingBalance || 0) + unbilledDistributorExposure;

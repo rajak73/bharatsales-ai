@@ -28,12 +28,15 @@ Product tax rates are effective-dated. The rate applied to an order/invoice is t
 ```
 Projected Exposure = Current Outstanding
                    + Unbilled Delivered Value
-                   + Approved Open-Order Value
+                   + Open-Order Value
                    + New Order Value
                    - Unapplied Approved Receipts
 
 If Projected Exposure > Credit Limit → Hold_Credit (unless override authorized)
 ```
+Open orders are the outlet's orders in Submitted, Pending_Approval, Hold_Credit,
+Hold_Stock, Approved or Dispatched: anything that can still be approved and
+shipped. The same set counts toward the assigned distributor's limit.
 
 ## BR-007: Overdue Invoice Blocking
 If any invoice exceeds overdue tolerance:
