@@ -37,7 +37,6 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 - **Render free plan:** the service sleeps after about 15 minutes idle, and the first request can take up to a minute. It runs a single instance. The cron jobs (`scheduler.ts`) run inside the API process, so scaling to several instances would run each job once per instance.
 - **Batch sync endpoints are unused.** `GET /sync/pull` and `POST /sync/push` exist and are tested, but both field clients replay their queues through the regular endpoints ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)).
 - **Offline conflicts are not resolved interactively.** A rejected queued item becomes "failed" with the server's message, and the user can only retry or discard it.
-- **Access tokens are not revocable.** An access token stays valid for up to 15 minutes after logout or deactivation, because there is no deny-list.
 - **Uploaded photos are public by URL.** `GET /uploads/<name>` needs no auth, and the 128-bit random name is the only protection.
 - **The seed guard is weak.** The demo seed deletes data and is blocked only when `NODE_ENV=production`. Running it with a production `MONGODB_URI` but without `NODE_ENV=production` would wipe production. The seed scripts also print the connection URI, password included.
 - **No migrations framework.** Schema changes rely on Mongoose defaults. Restoring data means an Atlas backup.

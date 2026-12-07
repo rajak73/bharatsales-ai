@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { Connection } from 'mongoose';
 import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
 import { bootTestApp, TestApp, seedTestDatabase } from '../test/test-app';
 
 describe('AuthController (e2e)', () => {
@@ -242,6 +243,105 @@ describe('AuthController (e2e)', () => {
         .expect(200);
 
       expect(sessionsRes.body.length).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  describe('Access token revocation', () => {
+    const login = async (email: string, deviceInfo?: string) => {
+      const res = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ email, password: 'password123', deviceInfo })
+        .expect(200);
+      return res.body as { access_token: string; refresh_token: string; user: { id: string } };
+    };
+    const sessionsStatus = async (accessToken: string) =>
+      (await request(app.getHttpServer()).get('/auth/sessions').set('Authorization', `Bearer ${accessToken}`)).status;
+
+    it('logout ends the access token of that session', async () => {
+      const rep = await login('rep@bharatfoods.com');
+      expect(await sessionsStatus(rep.access_token)).toBe(200);
+
+      await request(app.getHttpServer()).post('/auth/logout').send({ refreshToken: rep.refresh_token }).expect(200);
+
+      expect(await sessionsStatus(rep.access_token)).toBe(401);
+    });
+
+    it('revoking another session ends only that session', async () => {
+      const first = await login('rep@bharatfoods.com', 'Phone');
+      const second = await login('rep@bharatfoods.com', 'Tablet');
+      const secondSid = (jwt.decode(second.access_token) as any).sid;
+
+      await request(app.getHttpServer())
+        .delete(`/auth/sessions/${secondSid}`)
+        .set('Authorization', `Bearer ${first.access_token}`)
+        .expect(200);
+
+      expect(await sessionsStatus(second.access_token)).toBe(401);
+      expect(await sessionsStatus(first.access_token)).toBe(200);
+    });
+
+    it('deactivating a user or changing their role ends their access tokens at once', async () => {
+      const rep = await login('rep@bharatfoods.com');
+      const admin = await login('admin@bharatfoods.com');
+
+      await request(app.getHttpServer())
+        .put(`/users/${rep.user.id}`)
+        .set('Authorization', `Bearer ${admin.access_token}`)
+        .send({ status: 'Inactive' })
+        .expect(200);
+      expect(await sessionsStatus(rep.access_token)).toBe(401);
+
+      await connection.collection('users').updateOne(
+        { _id: new mongoose.Types.ObjectId(rep.user.id) },
+        { $set: { status: 'Active' } }
+      );
+      const again = await login('rep@bharatfoods.com');
+      expect(await sessionsStatus(again.access_token)).toBe(200);
+
+      // A role change also signs the user out everywhere
+      await request(app.getHttpServer())
+        .put(`/users/${rep.user.id}`)
+        .set('Authorization', `Bearer ${admin.access_token}`)
+        .send({ role: 'Sales Manager' })
+        .expect(200);
+      expect(await sessionsStatus(again.access_token)).toBe(401);
+      await connection.collection('users').updateOne(
+        { _id: new mongoose.Types.ObjectId(rep.user.id) },
+        { $set: { role: 'Sales Representative' } }
+      );
+    });
+
+    it('changing your own password keeps the current device signed in', async () => {
+      const current = await login('admin@bharatfoods.com', 'Laptop');
+      const other = await login('admin@bharatfoods.com', 'Phone');
+
+      await request(app.getHttpServer())
+        .put(`/users/${current.user.id}`)
+        .set('Authorization', `Bearer ${current.access_token}`)
+        .send({ password: 'newPassword123' })
+        .expect(200);
+
+      expect(await sessionsStatus(current.access_token)).toBe(200);
+      expect(await sessionsStatus(other.access_token)).toBe(401);
+
+      // Restore the seeded password for the other tests
+      await request(app.getHttpServer())
+        .put(`/users/${current.user.id}`)
+        .set('Authorization', `Bearer ${current.access_token}`)
+        .send({ password: 'password123' })
+        .expect(200);
+    });
+
+    it('accepts tokens issued without a session id and rejects unknown sessions', async () => {
+      const user = await connection.collection('users').findOne({ email: 'rep@bharatfoods.com' });
+      const claims = { sub: user!._id.toString(), email: user!.email, orgId: user!.organizationId, role: user!.role };
+      const secret = process.env.JWT_SECRET as string;
+
+      const legacy = jwt.sign(claims, secret, { expiresIn: '15m' });
+      expect(await sessionsStatus(legacy)).toBe(200);
+
+      const unknown = jwt.sign({ ...claims, sid: new mongoose.Types.ObjectId().toString() }, secret, { expiresIn: '15m' });
+      expect(await sessionsStatus(unknown)).toBe(401);
     });
   });
 });

@@ -5,6 +5,7 @@ import cors, { CorsOptions } from 'cors';
 
 import type { Container } from './container';
 import { sanitizeInput } from './core/sanitize.middleware';
+import type { SessionCheck } from './core/auth.middleware';
 import { notFoundHandler, errorHandler } from './core/error-handler';
 import { Logger } from './core/logger';
 import { apiLimiter } from './core/rate-limit';
@@ -102,6 +103,9 @@ function trustProxySetting(raw: string | undefined): boolean | number | string {
 
 export function createApp(c: Container): Express {
   const app = express();
+  // Used by authenticate() to reject access tokens of revoked sessions.
+  const isSessionActive: SessionCheck = (sessionId, userId) => c.authService.isSessionActive(sessionId, userId);
+  app.locals.isSessionActive = isSessionActive;
 
   // Must match the real deployment so req.ip (rate-limit keys, audit IPs)
   // cannot be spoofed through X-Forwarded-For. Default: one reverse proxy hop.
