@@ -126,7 +126,7 @@ export default function PlatformAnalyticsPage() {
                     <CartesianGrid vertical={false} stroke={GRID} />
                     <XAxis dataKey="month" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: GRID }} />
                     <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={32} allowDecimals={false} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: CHART_THEME.cursor }} formatter={(v: any) => [formatNumber(Number(v)), 'New organizations']} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: CHART_THEME.cursor, stroke: 'none' }} formatter={(v: any) => [formatNumber(Number(v)), 'New organizations']} />
                     <Bar dataKey="count" fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -177,7 +177,7 @@ export default function PlatformAnalyticsPage() {
                     <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={32} allowDecimals={false} />
                     <Tooltip
                       contentStyle={TOOLTIP_STYLE}
-                      cursor={{ fill: CHART_THEME.cursor }}
+                      cursor={{ fill: CHART_THEME.cursor, stroke: 'none' }}
                       labelFormatter={(d) => formatDate(d as string)}
                       formatter={(v: any) => [formatNumber(Number(v)), 'Logins']}
                     />

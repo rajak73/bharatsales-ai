@@ -191,7 +191,7 @@ export default function AnalyticsPage() {
                     <CartesianGrid vertical={false} stroke={GRID} />
                     <XAxis dataKey="month" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: GRID }} />
                     <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: CHART_THEME.cursor }} formatter={(val: any) => [formatNumber(Number(val)), 'Orders']} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: CHART_THEME.cursor, stroke: 'none' }} formatter={(val: any) => [formatNumber(Number(val)), 'Orders']} />
                     <Bar dataKey="orders" fill={COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>

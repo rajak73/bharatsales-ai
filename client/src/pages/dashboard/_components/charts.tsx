@@ -6,7 +6,7 @@
  * Indian units, and a visually-hidden data table so the chart is never the
  * only way to read the numbers.
  */
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts';
 import { CHART_THEME, EmptyState } from '@bharatsales/ui';
 import { BarChart3 } from 'lucide-react';
 import { fmt, type SeriesPoint, type ValueFormat } from './widgets';
@@ -14,7 +14,12 @@ import { fmt, type SeriesPoint, type ValueFormat } from './widgets';
 /** Token colours for recharts (see CHART_THEME in @bharatsales/ui). */
 export const CHART_COLORS = CHART_THEME;
 
-function ChartTooltip({ active, payload, format }: TooltipProps<number, string> & { format: ValueFormat }) {
+// Recharts 3 gives custom tooltip content `active` and `payload` through
+// TooltipContentProps (TooltipProps no longer has them). It also draws the bar
+// hover cursor with a #ccc outline by default, hence `stroke: 'none'` below.
+type ChartTooltipProps = Pick<TooltipContentProps<number, string>, 'active' | 'payload'> & { format: ValueFormat };
+
+function ChartTooltip({ active, payload, format }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload as SeriesPoint;
   return (
@@ -75,7 +80,7 @@ export function TrendBarChart({
               tick={{ fill: CHART_COLORS.axis, fontSize: 12 }}
               tickFormatter={(v: number) => fmt(v, format, true)}
             />
-            <Tooltip cursor={{ fill: CHART_COLORS.cursor }} content={<ChartTooltip format={format} />} />
+            <Tooltip cursor={{ fill: CHART_COLORS.cursor, stroke: 'none' }} content={({ active, payload }) => <ChartTooltip active={active} payload={payload} format={format} />} />
             <Bar
               dataKey="value"
               radius={[4, 4, 0, 0]}
