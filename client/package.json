@@ -16,7 +16,7 @@
     "@bharatsales/api-client": "workspace:*",
     "@bharatsales/shared-types": "workspace:*",
     "@bharatsales/ui": "workspace:*",
-    "@react-leaflet/core": "2.1.0",
+    "@react-leaflet/core": "3.0.0",
     "clsx": "^2.1.0",
     "leaflet": "^1.9.4",
     "leaflet-defaulticon-compatibility": "^0.1.2",
