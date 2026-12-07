@@ -8,7 +8,6 @@
 # Required env (export them or put them in an .env file next to this compose
 # file, never commit real values):
 #   JWT_SECRET          >= 32 chars; the API refuses to start in production otherwise
-#   JWT_REFRESH_SECRET  kept for older configs; set a random value
 #   CORS_ORIGINS        e.g. https://admin.yourdomain.com
 #   VITE_API_URL        e.g. https://api.yourdomain.com (inlined into the web build)
 #   FRONTEND_URL        e.g. https://admin.yourdomain.com (links in emails)
@@ -46,7 +45,6 @@ services:
       - PORT=6002
       - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/bharatsales?replicaSet=rs0}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
       - CORS_ORIGINS=${CORS_ORIGINS:?CORS_ORIGINS is required}
       - FRONTEND_URL=${FRONTEND_URL:-}
       # One reverse-proxy hop (the host nginx) in front of the API.
