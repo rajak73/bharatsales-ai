@@ -171,7 +171,7 @@ npx playwright test                   # E2E: starts API, web and PWA dev servers
 
 The API specs need no running database. Jest's `globalSetup` (`server/src/test/global-setup.ts`) starts an in-memory single-member **replica set with mongodb-memory-server**, so transactions work. If `MONGODB_URI` is already set in the environment, that server is used instead, as CI does. The first run downloads a `mongod` binary.
 
-CI (`.github/workflows/ci.yml`) runs on every push and pull request to `main`. It starts a MongoDB 7 replica set, then runs type-check, lint, the seed script (as a smoke test), tests and build for every workspace, plus a separate Vite build of `client`. CodeQL (`security-extended`) and Dependabot are configured in `.github/`.
+CI (`.github/workflows/ci.yml`) runs on every push and pull request to `main`. It starts a MongoDB 7 replica set, checks that the mobile app's native modules match the Expo SDK (`expo install --check`, since the APK itself is built on EAS), then runs type-check, lint, the seed script (as a smoke test), tests and build for every workspace, plus a separate Vite build of `client`. CodeQL (`security-extended`) and Dependabot are configured in `.github/`.
 
 ---
 
