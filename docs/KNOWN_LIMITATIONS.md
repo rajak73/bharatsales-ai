@@ -29,7 +29,7 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 ## Web dashboard
 
 - **The live map polls.** `pages/dashboard/live-map` polls `GET /live-map/reps` every 5 seconds, skipping ticks while the tab is hidden, because a browser `EventSource` cannot send the Bearer token. The SSE endpoint `GET /live-map/stream` exists but is unused. Positions are only as fresh as the reps' last pings.
-- **No unit tests** for `client`. It is covered only by type-check, lint and the Playwright E2E suite in `e2e/`, which needs local servers and a seeded database.
+- **Few unit tests for `client`.** Vitest covers the session helpers, the id normaliser, the role guard and the route table (`client/src/**/*.test.ts(x)`). The pages themselves are covered only by the Playwright E2E suite in `e2e/`, which needs local servers and a seeded database.
 
 ## API and infrastructure
 
