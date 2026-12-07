@@ -35,6 +35,10 @@ updates:
       # react-leaflet 5 needs React 19; client is on React 18.
       - dependency-name: "react-leaflet"
         update-types: ["version-update:semver-major"]
+      # Tailwind 4 replaces the JS config and PostCSS plugin. client, field-pwa
+      # and the @bharatsales/ui preset have to move together, by hand.
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
