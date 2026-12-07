@@ -84,7 +84,7 @@ export function buildContainer(conn: Connection, opts: ContainerOptions = {}) {
   const ordersService = new OrdersService(
     m.Order, m.Outlet, m.Scheme, m.Distributor, m.Product,
     inventoryService, approvalsService, hierarchyService, attendanceService, notificationsService,
-    conn,
+    conn, m.Tenant,
   );
   approvalsService.setDecisionHandler((orgId, orderNumber, decision, actorId, reason) =>
     ordersService.resolveApprovalRequest(orgId, orderNumber, decision, actorId, reason));
