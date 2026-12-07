@@ -25,7 +25,7 @@ This describes what the API (`server`, Node.js + Express) actually enforces toda
 - Zod schemas on request bodies and queries (`core/http.ts`). Validation failures return 400 with a list of problems.
 - `core/sanitize.middleware.ts` removes `$`-prefixed and dotted keys from body, query and params (MongoDB operator injection).
 - JSON and urlencoded bodies are limited to 2 MB. Uploads are limited to one file of 5 MB. The image type is detected from its magic bytes (JPEG / PNG / WebP only, `uploads/image-type.ts`) and stored under a server-generated name, never the client's filename.
-- `helmet` security headers, `x-powered-by` disabled.
+- `helmet` security headers with the strictest CSP (`default-src 'none'; frame-ancestors 'none'`, since the API never serves HTML), `x-powered-by` disabled.
 - **CORS:** allow-list from `CORS_ORIGINS`. In production an empty list denies every browser cross-origin request (fail closed). Requests without an `Origin` header (the mobile app, server-to-server) are allowed because CORS does not apply to them.
 - **Errors** (`core/error-handler.ts`) use one `{ statusCode, message, error }` shape. Unexpected errors return a generic 500 message; stack traces are only logged server-side.
 
@@ -64,7 +64,6 @@ Limits key on `req.ip`, so `TRUST_PROXY` must match the real number of proxies i
 | `NODE_ENV=production` | Enables the production checks: fail-closed CORS, no mock SSO, seed guard, secret length check |
 | `MONGODB_URI` | Atlas replica set; the API will not start without it |
 | `JWT_SECRET` | 32+ random characters; the API will not start otherwise |
-| `JWT_REFRESH_SECRET` | Random value (reserved; refresh tokens are opaque) |
 | `CORS_ORIGINS` | Exact web / PWA origins; unset = browsers are blocked |
 | `FRONTEND_URL` | Target of email links; wrong value = broken reset links |
 | `TRUST_PROXY` | `1` on Render; correct client IPs for rate limits and audit |
@@ -85,6 +84,6 @@ Do not open a public issue. Contact the repository owner privately with steps to
 ## Known gaps
 
 - No per-tenant rate limits or CAPTCHA on public forms.
-- No Content-Security-Policy on the API (it serves JSON). The web app's CSP is up to the host (Vercel).
+- The web dashboard and the field PWA are served by Vercel without a Content-Security-Policy (`client/vercel.json` and `apps/field-pwa/vercel.json` set only rewrites). The API itself sends `default-src 'none'; frame-ancestors 'none'`.
 - Uploaded photos are served without authentication to anyone who knows the (random, 128-bit) file name.
 - SMS OTP delivery is not implemented. OTPs go only by email, and the Twilio variables have no effect.

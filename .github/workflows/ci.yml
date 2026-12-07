@@ -17,7 +17,6 @@ permissions:
 env:
   # Test-only secrets. Real secrets live in Render/Vercel, never in CI.
   JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-jwt-secret-not-for-production-use' }}
-  JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET || 'ci-test-refresh-secret-not-for-production-use' }}
   TURBO_TELEMETRY_DISABLED: 1
 
 jobs:

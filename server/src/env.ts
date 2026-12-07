@@ -5,9 +5,6 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PORT: z.coerce.number().int().positive().default(6002),
     JWT_SECRET: z.string().min(1, 'JWT_SECRET is required'),
-    // Refresh tokens are opaque random values stored server-side, so this is
-    // not used to sign anything today; kept optional for older deploy configs.
-    JWT_REFRESH_SECRET: z.string().optional(),
     MONGODB_URI: z.string().optional(),
     CORS_ORIGINS: z.string().optional(),
     // Where uploaded photos live: gridfs (MongoDB, survives deploys; default) or local (dev disk).

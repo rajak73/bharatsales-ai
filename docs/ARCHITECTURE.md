@@ -109,7 +109,7 @@ Order creation, dispatch, collections and offline sync pushes run inside MongoDB
 
 ## Clients
 
-- **`packages/api-client`** is the single HTTP client for all three apps: axios with a 60-second timeout, a Bearer token and a queued refresh-token retry on 401. Its base URL comes from `EXPO_PUBLIC_API_URL` (mobile) or `VITE_API_URL` (web / PWA), falling back to `http://127.0.0.1:6002`. It still checks a leftover `NEXT_PUBLIC_API_URL` first, which no app sets.
+- **`packages/api-client`** is the single HTTP client for all three apps: axios with a 60-second timeout, a Bearer token and a queued refresh-token retry on 401. Its base URL comes from `EXPO_PUBLIC_API_URL` (mobile) or `VITE_API_URL` (web / PWA), falling back to `http://127.0.0.1:6002`.
 - **Web** (`client/src`): `App.tsx` declares react-router routes with `React.lazy` pages under `pages/`. `components/layout` holds the dashboard shell, `components/routing` the role guard (`RequireRole`) and page loader, and `contexts/CurrentUserContext` the session. The UI comes from `packages/ui` (tokens in `packages/ui/tailwind.config.js`, rules in `client/UI_GUIDE.md`).
 - **Field PWA** (`apps/field-pwa/src`): screens for the rep's day; `database/` (Dexie) holds the offline queue; `sync/` pushes queued orders / visits with idempotency keys and retries with backoff.
 - **Mobile** (`apps/mobile`): expo-router route groups `(rep)` and `(distributor)`. `src/db` (SQLite) holds the offline queue, stamped with the owning user. `src/sync` replays it with exponential backoff and classifies errors as transient or permanent (see [OFFLINE_SYNC.md](OFFLINE_SYNC.md)). Tokens live in SecureStore. Theme tokens (`src/theme/tokens.ts`) mirror the web design system (navy `#0B1F44`, blue `#1B4FD8`, saffron `#FF8A1F`).

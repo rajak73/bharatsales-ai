@@ -59,20 +59,20 @@ Request path inside the API: `helmet` → `compression` → `cors` (allow-list) 
 
 ```
 bharatsales-ai/
+├── server/             # Node.js + Express REST API (port 6002)
+│   └── src/
+│       ├── main.ts        # boot: env validation, Mongo connect, listen, cron
+│       ├── env.ts         # Zod validation of process.env
+│       ├── app.ts         # Express app: middleware + router mounting
+│       ├── container.ts   # builds models and services (explicit wiring)
+│       ├── scheduler.ts   # node-cron jobs (Asia/Kolkata)
+│       ├── core/          # auth/RBAC, validation, sanitize, rate limits, errors, audit
+│       ├── <domain>/      # <domain>.routes.ts + <domain>.service.ts (+ *.spec.ts)
+│       ├── uploads/       # photo upload, GridFS / local storage providers
+│       ├── schemas/       # Mongoose schemas
+│       └── seed*.ts       # seed scripts
+├── client/             # React + Vite dashboard (port 6003), see client/UI_GUIDE.md
 ├── apps/
-│   ├── api/            # Node.js + Express REST API (port 6002)
-│   │   └── src/
-│   │       ├── main.ts        # boot: env validation, Mongo connect, listen, cron
-│   │       ├── env.ts         # Zod validation of process.env
-│   │       ├── app.ts         # Express app: middleware + router mounting
-│   │       ├── container.ts   # builds models and services (explicit wiring)
-│   │       ├── scheduler.ts   # node-cron jobs (Asia/Kolkata)
-│   │       ├── core/          # auth/RBAC, validation, sanitize, rate limits, errors, audit
-│   │       ├── <domain>/      # <domain>.routes.ts + <domain>.service.ts (+ *.spec.ts)
-│   │       ├── uploads/       # photo upload, GridFS / local storage providers
-│   │       ├── schemas/       # Mongoose schemas
-│   │       └── seed*.ts       # seed scripts
-│   ├── web/            # React + Vite dashboard (port 6003), see client/UI_GUIDE.md
 │   ├── mobile/         # Expo app for reps and distributors (Android APK)
 │   └── field-pwa/      # React + Vite offline-first PWA for reps (port 6001)
 ├── packages/
@@ -83,6 +83,7 @@ bharatsales-ai/
 │   └── business-rules/, validation/, config/, i18n/   # not imported by any app yet
 ├── e2e/                # Playwright end-to-end tests
 ├── infra/              # self-hosting: docker (mongo init), aws (compose + nginx)
+├── scripts/            # run_baseline.sh: lint, type-check, build, then Jest and Playwright 3x each
 ├── docs/               # architecture, API, rules, deployment, security, runbook
 ├── .github/            # CI, CodeQL, Dependabot
 ├── docker-compose.yml  # local stack: MongoDB replica set + API + web
