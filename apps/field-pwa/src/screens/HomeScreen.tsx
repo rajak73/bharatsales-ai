@@ -30,6 +30,14 @@ export function HomeScreen() {
   const { activeSession } = useAttendance();
   const [syncStatus, setSyncStatus] = useState({ isSyncing: false, pendingCount: 0 });
   const [userInitials] = useState(getUserInitials);
+  const [targetData, setTargetData] = useState({
+    goal: 0,
+    achieved: 0,
+    percentage: 0,
+    shopsVisited: 0,
+    totalShops: 0,
+    hasTarget: false
+  });
 
   useEffect(() => {
     const handleSyncStatus = (e: any) => {
@@ -77,15 +85,6 @@ export function HomeScreen() {
   const formatCurrency = (amount: number) => {
     return '₹' + amount.toLocaleString('en-IN');
   };
-
-  const [targetData, setTargetData] = useState({
-    goal: 0,
-    achieved: 0,
-    percentage: 0,
-    shopsVisited: 0,
-    totalShops: 0,
-    hasTarget: false
-  });
 
   const allOutlets = useLiveQuery(() => db.outlets.toArray(), []) ?? [];
   const beatSchedules = useLiveQuery(() => db.beatSchedules.toArray(), []) ?? [];

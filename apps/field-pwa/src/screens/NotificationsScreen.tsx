@@ -9,11 +9,16 @@ export function NotificationsScreen() {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Relative times are shown against the moment the list was loaded.
+  const [loadedAt, setLoadedAt] = useState(0);
 
   useEffect(() => {
     // The server derives the user from the auth token — this param is unused by the API.
     NotificationsService.getNotifications('')
-      .then(setNotifications)
+      .then((items) => {
+        setNotifications(items);
+        setLoadedAt(Date.now());
+      })
       .catch(() => setError('Failed to load notifications'))
       .finally(() => setLoading(false));
   }, []);
@@ -21,7 +26,7 @@ export function NotificationsScreen() {
   const formatTime = (value: string) => {
     const date = new Date(value);
     if (isNaN(date.getTime())) return value;
-    const diffMinutes = Math.round((Date.now() - date.getTime()) / 60000);
+    const diffMinutes = Math.round((loadedAt - date.getTime()) / 60000);
     if (diffMinutes < 1) return 'Just now';
     if (diffMinutes < 60) return `${diffMinutes}m ago`;
     if (diffMinutes < 24 * 60) return `${Math.round(diffMinutes / 60)}h ago`;
