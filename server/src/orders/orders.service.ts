@@ -15,9 +15,9 @@ import { asId } from '../core/query-safety';
  * outlet has ordered that is still on its way to delivery, including orders
  * waiting for approval or held for credit or stock, since any of them can
  * still be approved and shipped. Delivered and Partial_Delivery are final
- * states: counting them would keep their value in exposure for good, even after
- * payment. Delivered goods reach exposure through the outlet's outstanding
- * balance once they are invoiced.
+ * states, so they are not open orders: their value counts through
+ * unbilledDeliveredValue until they are invoiced, and through the outlet's
+ * outstanding balance after that.
  */
 export const CREDIT_EXPOSURE_STATUSES: readonly Order['status'][] = [
   'Submitted',
@@ -27,6 +27,29 @@ export const CREDIT_EXPOSURE_STATUSES: readonly Order['status'][] = [
   'Approved',
   'Dispatched',
 ];
+
+interface UnbilledPartialDelivery {
+  grandTotal: number;
+  items?: { productId: string; quantity: number; total?: number }[];
+  deliveredItems?: { productId: string; deliveredQty: number }[];
+}
+
+/**
+ * What the outlet owes for a Partial_Delivery: each line pro rata to the
+ * quantity the dispatch recorded as delivered. Short and damaged quantities
+ * go back through a return worth 0, so they are never billed. Without
+ * delivery details the whole order counts.
+ */
+function partialDeliveryValue(order: UnbilledPartialDelivery): number {
+  const delivered = order.deliveredItems;
+  if (!delivered?.length || !order.items?.length) return order.grandTotal || 0;
+  return order.items.reduce((sum, item, i) => {
+    // Dispatch writes one deliveredItems entry per order line, in order.
+    const line = delivered[i]?.productId === item.productId ? delivered[i] : delivered.find((d) => d.productId === item.productId);
+    const qty = line ? Math.min(line.deliveredQty, item.quantity) : item.quantity;
+    return sum + (item.quantity > 0 ? ((item.total || 0) * qty) / item.quantity : 0);
+  }, 0);
+}
 
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -254,7 +277,8 @@ export class OrdersService {
     });
 
     const unbilledOrderExposure = openOrders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || (ord as any).total || 0), 0);
-    const projectedExposure = outlet.commercial.outstandingBalance + unbilledOrderExposure + totals.grandTotal;
+    const unbilledDelivered = await this.unbilledDeliveredValue(String(outlet._id));
+    const projectedExposure = outlet.commercial.outstandingBalance + unbilledOrderExposure + unbilledDelivered + totals.grandTotal;
 
     let projectedDistributorExposure = totals.grandTotal;
     if (assignedDistributor) {
@@ -446,6 +470,44 @@ export class OrdersService {
    * A Distributor only ever sees orders routed to them (see findAll); make
    * sure they also can't approve/dispatch/reject someone else's order by id.
    */
+  /**
+   * BR-006 "Unbilled Delivered Value": goods the outlet has received that are
+   * not invoiced yet. An invoice adds its amount to the outlet's outstanding
+   * balance, so an order counts here only until it has one. Outlet only: the
+   * invoice is the outlet's, so a distributor's exposure would drop the order
+   * again as soon as it was billed.
+   */
+  private async unbilledDeliveredValue(outletId: string): Promise<number> {
+    const [result] = await this.orderModel.aggregate<{ delivered: { total: number }[]; partial: UnbilledPartialDelivery[] }>([
+      { $match: { outletId, status: { $in: ['Delivered', 'Partial_Delivery'] } } },
+      {
+        $project: {
+          status: 1,
+          'items.productId': 1,
+          'items.quantity': 1,
+          'items.total': 1,
+          grandTotal: { $ifNull: ['$totals.grandTotal', { $ifNull: ['$total', 0] }] },
+          orderKey: { $toString: '$_id' },
+        },
+      },
+      { $lookup: { from: 'invoices', localField: 'orderKey', foreignField: 'orderId', as: 'invoices' } },
+      { $match: { invoices: { $size: 0 } } },
+      {
+        $facet: {
+          delivered: [{ $match: { status: 'Delivered' } }, { $group: { _id: null, total: { $sum: '$grandTotal' } } }],
+          partial: [
+            { $match: { status: 'Partial_Delivery' } },
+            { $lookup: { from: 'dispatches', localField: 'orderKey', foreignField: 'orderId', as: 'dispatches' } },
+            { $project: { grandTotal: 1, items: 1, deliveredItems: { $first: '$dispatches.deliveredItems' } } },
+          ],
+        },
+      },
+    ]);
+    const delivered = result?.delivered[0]?.total ?? 0;
+    const partial = (result?.partial ?? []).reduce((sum, order) => sum + partialDeliveryValue(order), 0);
+    return parseFloat((delivered + partial).toFixed(2));
+  }
+
   async assertDistributorCanActOnOrder(
     organizationId: string,
     orderId: string,

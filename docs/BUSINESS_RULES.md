@@ -38,6 +38,12 @@ Open orders are the outlet's orders in Submitted, Pending_Approval, Hold_Credit,
 Hold_Stock, Approved or Dispatched: anything that can still be approved and
 shipped. The same set counts toward the assigned distributor's limit.
 
+Unbilled delivered value is the outlet's Delivered and Partial_Delivery orders
+that have no invoice yet. A Partial_Delivery counts only the quantities its
+dispatch recorded as delivered (the whole order if there are no delivery
+details). Once an order is invoiced, its amount is part of Current Outstanding
+instead. This term applies to the outlet only, not to the distributor's limit.
+
 ## BR-007: Overdue Invoice Blocking
 If any invoice exceeds overdue tolerance:
 - Block new orders, OR
