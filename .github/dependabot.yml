@@ -25,6 +25,12 @@ updates:
       - dependency-name: "jest-expo"
       - dependency-name: "eslint-config-expo"
         update-types: ["version-update:semver-major"]
+      # jest-expo pins jest and @types/jest to 29 in apps/mobile, and the
+      # server shares them.
+      - dependency-name: "jest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/jest"
+        update-types: ["version-update:semver-major"]
       # apps/mobile pins react, react-dom and their types to the versions its
       # Expo SDK ships, and Dependabot bumps a package in every workspace at
       # once. Update React in client and field-pwa by hand; mobile follows
