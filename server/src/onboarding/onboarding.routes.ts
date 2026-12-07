@@ -10,7 +10,7 @@ import type { AuditService } from '../audit/audit.service';
 // The OnboardingState step fields. organizationId / isComplete can never be
 // set from the body; other keys (the web wizard's flat form fields, which the
 // schema never persisted) are stripped.
-const section = z.record(z.any()).optional();
+const section = z.record(z.string(), z.any()).optional();
 const saveStepSchema = z.object({
   currentStep: z.coerce.number().int().min(1).optional(),
   company: section,
