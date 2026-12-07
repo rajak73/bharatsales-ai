@@ -11,7 +11,7 @@ installIdNormalizer();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       {/* Toasts (useToast) + router-aware links for @bharatsales/ui components. */}
       <UIProvider linkComponent={RouterLink}>
         <App />
