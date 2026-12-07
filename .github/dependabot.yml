@@ -15,6 +15,14 @@ updates:
       - dependency-name: "react-native"
       - dependency-name: "expo*"
         update-types: ["version-update:semver-major"]
+      # apps/mobile: Expo SDK 57 also pins its native modules. A newer version can
+      # need a newer React Native (reanimated 4.8 and worklets 0.14 need 0.87+)
+      # and break the EAS build. CI runs `expo install --check` to catch drift.
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native/*"
+      - dependency-name: "@react-native-community/*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "jest-expo"
       # typescript-eslint (peer typescript <6.1.0) and ts-jest (<7) do not
       # support TypeScript 7 yet. Revisit when both do.
       - dependency-name: "typescript"

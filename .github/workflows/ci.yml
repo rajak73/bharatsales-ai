@@ -61,6 +61,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The APK is built on EAS, not here, so a native module newer than the
+      # Expo SDK supports would otherwise only fail (or crash) in that build.
+      - name: Check mobile dependencies match the Expo SDK
+        working-directory: apps/mobile
+        run: pnpm exec expo install --check
+
       - name: Type-check
         run: pnpm turbo run type-check --cache-dir=.turbo/cache
 
