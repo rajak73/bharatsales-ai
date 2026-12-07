@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException } from '../core/http-errors';
 import { Logger } from '../core/logger';
-import { Model, Connection } from 'mongoose';
+import { Model, Connection, isValidObjectId } from 'mongoose';
 import { RBAC, Action, Resource, Role } from '@bharatsales/permissions';
 import { Order, Outlet, Scheme, Distributor, Product } from '@bharatsales/shared-types';
 import { InventoryService } from '../inventory/inventory.service';
@@ -35,6 +35,35 @@ interface UnbilledPartialDelivery {
   deliveredItems?: DeliveredLine[];
 }
 
+/** Why a new order has to wait for a manager's approval. */
+interface ApprovalReason {
+  type: 'Price Override' | 'Discount' | 'Order Value';
+  reason: string;
+}
+
+/**
+ * Reads one of the tenant's approval settings (orderApprovalThreshold,
+ * discountAuthority). A blank or unusable value means the rule is off.
+ */
+function approvalSetting(value: unknown): number | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * The discount percentage a scheme gives an order line, worked out as the
+ * order apps do it: a percentage scheme for this product, on a line of at
+ * least the scheme's minimum quantity.
+ */
+function schemeDiscountPercent(scheme: Scheme | undefined, item: { productId: string; quantity: number }): number {
+  if (!scheme || scheme.type !== 'PERCENTAGE_DISCOUNT') return 0;
+  const forProduct = !scheme.applicableProductIds?.length || scheme.applicableProductIds.includes(item.productId);
+  return forProduct && item.quantity >= (scheme.minQuantity || 0) ? scheme.discountPercentage || 0 : 0;
+}
+
+const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
 
@@ -51,6 +80,8 @@ export class OrdersService {
     private attendanceService: AttendanceService,
     private notificationsService: NotificationsService,
     private connection: Connection,
+    // Tenant settings: the order approval threshold and discount authority.
+    private tenantModel?: Model<any>,
   ) {}
 
   async findAll(organizationId: string, user?: any, mine?: boolean): Promise<Order[]> {
@@ -165,8 +196,12 @@ export class OrdersService {
     }
 
     // 4. Validate Items (BR-022 Minimum Price, Scheme Validation & BR-004 GST Calculation)
-    let requiresApproval = false;
-    let approvalReason = '';
+    const approvalReasons: ApprovalReason[] = [];
+    const tenant: any = isValidObjectId(organizationId)
+      ? await this.tenantModel?.findById(organizationId).select('orderApprovalThreshold discountAuthority').lean()
+      : null;
+    const approvalThreshold = approvalSetting(tenant?.orderApprovalThreshold);
+    const discountAuthority = approvalSetting(tenant?.discountAuthority);
 
     const items = (orderData.items || []).map((item: any) => {
       const product = productMap.get(item.productId);
@@ -191,14 +226,18 @@ export class OrdersService {
 
       // Trigger approval instead of throwing error if price is below minimum (BR-022)
       if (item.unitPrice < product.pricing.basePrice) {
-        requiresApproval = true;
-        approvalReason = `Unit price of ${product.name} is below minimum base price of ${product.pricing.basePrice}.`;
+        approvalReasons.push({
+          type: 'Price Override',
+          reason: `Unit price of ${product.name} is below minimum base price of ${product.pricing.basePrice}.`,
+        });
       }
 
       // Trigger approval if item quantity is less than Minimum Order Quantity (BR-023)
       if (item.quantity < (product.moq || 1)) {
-        requiresApproval = true;
-        approvalReason = `Quantity of ${product.name} (${item.quantity}) is below MOQ of ${product.moq || 1}.`;
+        approvalReasons.push({
+          type: 'Price Override',
+          reason: `Quantity of ${product.name} (${item.quantity}) is below MOQ of ${product.moq || 1}.`,
+        });
       }
 
       const baseSubTotal = item.unitPrice * item.quantity;
@@ -212,8 +251,24 @@ export class OrdersService {
       // override does, so it goes through the same BR-022 approval.
       const effectiveUnitPrice = item.quantity > 0 ? (baseSubTotal - discount) / item.quantity : item.unitPrice;
       if (discount > 0 && effectiveUnitPrice < product.pricing.basePrice) {
-        requiresApproval = true;
-        approvalReason = `Discounted unit price of ${product.name} (${effectiveUnitPrice.toFixed(2)}) is below minimum base price of ${product.pricing.basePrice}.`;
+        approvalReasons.push({
+          type: 'Price Override',
+          reason: `Discounted unit price of ${product.name} (${effectiveUnitPrice.toFixed(2)}) is below minimum base price of ${product.pricing.basePrice}.`,
+        });
+      }
+      // Discount authority (BR-026): the percentage a rep may take off a line
+      // without approval, on top of the scheme the line qualifies for.
+      if (discountAuthority !== null && discount > 0 && baseSubTotal > 0) {
+        const scheme = item.appliedSchemeId ? schemeMap.get(item.appliedSchemeId) : undefined;
+        const allowedPercent = schemeDiscountPercent(scheme, item) + discountAuthority;
+        // One paisa of slack for the floating-point scheme maths in the apps.
+        if (discount > (baseSubTotal * allowedPercent) / 100 + 0.01) {
+          const percent = Number(((discount / baseSubTotal) * 100).toFixed(2));
+          approvalReasons.push({
+            type: 'Discount',
+            reason: `Discount of ${percent}% on ${product.name} is above the ${allowedPercent}% allowed without approval.`,
+          });
+        }
       }
       const subTotal = baseSubTotal - discount;
       
@@ -253,61 +308,48 @@ export class OrdersService {
       grandTotal: parseFloat(items.reduce((sum: number, item: any) => sum + item.total, 0).toFixed(2)),
     };
 
-    // 5. Credit Exposure Calculation (BR-006)
-    // Fetch all open orders to calculate unbilled exposure
-    const openOrders = await this.orderModel.find({
-      outletId: String(outlet._id),
-      status: { $in: [...CREDIT_EXPOSURE_STATUSES] }
-    });
-
-    const unbilledOrderExposure = openOrders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || (ord as any).total || 0), 0);
-    const unbilledDelivered = await this.unbilledDeliveredValue(String(outlet._id));
-    const projectedExposure = outlet.commercial.outstandingBalance + unbilledOrderExposure + unbilledDelivered + totals.grandTotal;
-
-    let projectedDistributorExposure = totals.grandTotal;
-    if (assignedDistributor) {
-      const openDistributorOrders = await this.orderModel.find({
-        assignedDistributorId: String(assignedDistributor._id),
-        status: { $in: [...CREDIT_EXPOSURE_STATUSES] }
+    // Order approval threshold (BR-026): orders above it need approval.
+    if (approvalThreshold !== null && totals.grandTotal > approvalThreshold) {
+      approvalReasons.push({
+        type: 'Order Value',
+        reason: `Order value ${rupees(totals.grandTotal)} is above the approval threshold of ${rupees(approvalThreshold)}.`,
       });
-      const unbilledDistributorExposure = openDistributorOrders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || (ord as any).total || 0), 0);
-      projectedDistributorExposure += ((assignedDistributor as any).commercial?.outstandingBalance || 0) + unbilledDistributorExposure;
     }
 
     // Clients may only choose between saving a Draft and submitting. Any other
     // client-supplied status (e.g. 'Approved') is ignored — the server decides
     // Pending_Approval / Hold_Credit / Hold_Stock below.
     let initialStatus: Order['status'] = orderData.status === 'Draft' ? 'Draft' : 'Submitted';
-    
+
     // Draft orders skip credit and stock checks completely until submitted
     if (initialStatus === 'Draft') {
       this.logger.log(`Order saved as Draft for outlet ${outlet._id}`);
-    } else {
-      if (requiresApproval) {
+    } else if (approvalReasons.length > 0) {
+      // The credit check runs once a manager approves (resolveApprovalRequest).
       initialStatus = 'Pending_Approval';
-      this.logger.warn(`Order placed on Pending_Approval. Reason: ${approvalReason}`);
-    } else if (projectedExposure > outlet.commercial.creditLimit) {
-      initialStatus = 'Hold_Credit';
-      this.logger.warn(`Order placed on Hold_Credit. Projected Exposure: ₹${projectedExposure}, Limit: ₹${outlet.commercial.creditLimit}`);
-    } else if (assignedDistributor && ((assignedDistributor as any).commercial?.creditLimit ?? 0) > 0 && projectedDistributorExposure > (assignedDistributor as any).commercial.creditLimit) {
-      initialStatus = 'Hold_Credit';
-      this.logger.warn(`Order placed on Hold_Credit for Distributor. Projected Exposure: ₹${projectedDistributorExposure}, Limit: ₹${(assignedDistributor as any).commercial.creditLimit}`);
+      this.logger.warn(`Order placed on Pending_Approval. Reason: ${approvalReasons.map((r) => r.reason).join(' ')}`);
     } else {
-      // BR-016: If exposure is fine, check stock availability.
-      let hasInsufficientStock = false;
-      for (const item of items) {
-        const isStockAvailable = await this.inventoryService.checkStockAvailable(organizationId, item.productId, item.quantity);
-        if (!isStockAvailable) {
-          hasInsufficientStock = true;
-          break;
+      // 5. Credit Exposure Calculation (BR-006)
+      const creditHold = await this.creditHold(outlet, assignedDistributor, totals.grandTotal);
+      if (creditHold) {
+        initialStatus = 'Hold_Credit';
+        this.logger.warn(`Order placed on Hold_Credit. ${creditHold}`);
+      } else {
+        // BR-016: If exposure is fine, check stock availability.
+        let hasInsufficientStock = false;
+        for (const item of items) {
+          const isStockAvailable = await this.inventoryService.checkStockAvailable(organizationId, item.productId, item.quantity);
+          if (!isStockAvailable) {
+            hasInsufficientStock = true;
+            break;
+          }
+        }
+        if (hasInsufficientStock) {
+          initialStatus = 'Hold_Stock';
+          this.logger.warn(`Order placed on Hold_Stock due to insufficient inventory for one or more items.`);
         }
       }
-      if (hasInsufficientStock) {
-        initialStatus = 'Hold_Stock';
-        this.logger.warn(`Order placed on Hold_Stock due to insufficient inventory for one or more items.`);
-      }
     }
-    } // Missing brace added
 
     // Never trust client-supplied workflow/audit fields.
     delete (orderData as any).statusHistory;
@@ -333,8 +375,8 @@ export class OrdersService {
         await this.approvalsService.createApproval(organizationId, {
           outlet: outlet.name,
           order: savedOrder.orderNumber,
-          type: 'Price Override',
-          reason: approvalReason,
+          type: [...new Set(approvalReasons.map((r) => r.type))].join(', '),
+          reason: approvalReasons.map((r) => r.reason).join(' '),
           amount: totals.grandTotal,
           priority: 'High',
           requestedBy: userId
@@ -377,7 +419,7 @@ export class OrdersService {
     const validTransitions: Record<string, string[]> = {
       'Draft': ['Submitted', 'Cancelled'],
       'Submitted': ['Pending_Approval', 'Hold_Credit', 'Hold_Stock', 'Approved', 'Rejected', 'Cancelled'],
-      'Pending_Approval': ['Submitted', 'Approved', 'Rejected', 'Cancelled'],
+      'Pending_Approval': ['Submitted', 'Hold_Credit', 'Approved', 'Rejected', 'Cancelled'],
       'Hold_Credit': ['Approved', 'Rejected', 'Cancelled'],
       'Hold_Stock': ['Approved', 'Rejected', 'Cancelled'],
       'Approved': ['Dispatched', 'Cancelled'],
@@ -451,9 +493,44 @@ export class OrdersService {
   }
 
   /**
-   * A Distributor only ever sees orders routed to them (see findAll); make
-   * sure they also can't approve/dispatch/reject someone else's order by id.
+   * BR-006: whether an order worth `grandTotal` takes the outlet, or the
+   * distributor it is routed to, over its credit limit. Returns what was
+   * exceeded, or null. `excludeOrderId` is an order that is already saved
+   * (one coming back from approval), so that it is not counted twice: once as
+   * an open order and once as the new one.
    */
+  private async creditHold(outlet: any, distributor: any, grandTotal: number, excludeOrderId?: string): Promise<string | null> {
+    const notThisOrder = excludeOrderId ? { _id: { $ne: asId(excludeOrderId) } } : {};
+    const openValue = (orders: any[]) => orders.reduce((sum, ord) => sum + (ord.totals?.grandTotal || ord.total || 0), 0);
+
+    const openOrders = await this.orderModel.find({
+      outletId: String(outlet._id),
+      status: { $in: [...CREDIT_EXPOSURE_STATUSES] },
+      ...notThisOrder,
+    });
+    const unbilledDelivered = await this.unbilledDeliveredValue(String(outlet._id));
+    const projectedExposure = outlet.commercial.outstandingBalance + openValue(openOrders) + unbilledDelivered + grandTotal;
+
+    let projectedDistributorExposure = grandTotal;
+    if (distributor) {
+      const openDistributorOrders = await this.orderModel.find({
+        assignedDistributorId: String(distributor._id),
+        status: { $in: [...CREDIT_EXPOSURE_STATUSES] },
+        ...notThisOrder,
+      });
+      projectedDistributorExposure += (distributor.commercial?.outstandingBalance || 0) + openValue(openDistributorOrders);
+    }
+
+    if (projectedExposure > outlet.commercial.creditLimit) {
+      return `Projected Exposure: ₹${projectedExposure}, Limit: ₹${outlet.commercial.creditLimit}`;
+    }
+    const distributorLimit = distributor?.commercial?.creditLimit ?? 0;
+    if (distributor && distributorLimit > 0 && projectedDistributorExposure > distributorLimit) {
+      return `Distributor Projected Exposure: ₹${projectedDistributorExposure}, Limit: ₹${distributorLimit}`;
+    }
+    return null;
+  }
+
   /**
    * BR-006 "Unbilled Delivered Value": goods the outlet has received that are
    * not invoiced yet. An invoice adds its amount to the outlet's outstanding
@@ -492,6 +569,10 @@ export class OrdersService {
     return parseFloat((delivered + partial).toFixed(2));
   }
 
+  /**
+   * A Distributor only ever sees orders routed to them (see findAll); make
+   * sure they also can't approve/dispatch/reject someone else's order by id.
+   */
   async assertDistributorCanActOnOrder(
     organizationId: string,
     orderId: string,
@@ -533,13 +614,29 @@ export class OrdersService {
       if (!['Submitted', 'Hold_Stock', 'Pending_Approval'].includes(order.status as string)) {
         throw new BadRequestException(`Order cannot be approved from status ${order.status}`);
       }
-      // Pending_Approval means a manager has to sign off a price/MOQ
-      // exception first (Approvals). A Distributor accepting the order must
-      // not be able to skip that step.
+      // Pending_Approval means a manager has to sign off a price, MOQ,
+      // discount or order value exception first (Approvals). A Distributor
+      // accepting the order must not be able to skip that step.
       if (order.status === 'Pending_Approval' && opts.distributorId) {
-        throw new ForbiddenException('This order is waiting for manager approval of its pricing');
+        throw new ForbiddenException('This order is waiting for manager approval');
       }
       const wasPendingApproval = order.status === 'Pending_Approval';
+
+      if (wasPendingApproval) {
+        const creditHold = await this.creditHoldForOrder(organizationId, order);
+        if (creditHold) {
+          this.logger.warn(`Approved order ${order.orderNumber} placed on Hold_Credit. ${creditHold}`);
+          const held = await this.updateStatus(
+            organizationId, orderId, 'Hold_Credit', actorId, `${reason || 'Approved by manager'}; over the credit limit`, session,
+          );
+          await session.commitTransaction();
+          if (order.orderNumber) {
+            this.approvalsService.settlePendingForOrder(organizationId, order.orderNumber, 'Approved')
+              .catch(err => this.logger.error('Failed to settle approval request', err));
+          }
+          return held;
+        }
+      }
 
       if (manualAllocations && !reason) {
         throw new BadRequestException('A reason is mandatory when providing manual batch overrides');
@@ -703,11 +800,12 @@ export class OrdersService {
   }
 
   /**
-   * Called when a manager decides a price-override / MOQ approval request
-   * (PUT /approvals/:id). Approving sends the order back into the normal
-   * queue (Submitted) so the distributor can accept it and reserve stock;
-   * rejecting rejects the order. Orders no longer Pending_Approval are left
-   * alone.
+   * Called when a manager decides an order's approval request: price
+   * override, MOQ, discount or order value (PUT /approvals/:id). Approving
+   * sends the order back into the normal queue (Submitted) so the distributor
+   * can accept it and reserve stock, or onto Hold_Credit if it is over a
+   * credit limit; rejecting rejects the order. Orders no longer
+   * Pending_Approval are left alone.
    */
   async resolveApprovalRequest(
     organizationId: string,
@@ -720,10 +818,30 @@ export class OrdersService {
     if (!order || order.status !== 'Pending_Approval') return;
     const id = order._id.toString();
     if (decision === 'Approved') {
-      await this.updateStatus(organizationId, id, 'Submitted', actorId, reason || 'Pricing approved by manager');
+      const creditHold = await this.creditHoldForOrder(organizationId, order);
+      if (creditHold) {
+        this.logger.warn(`Approved order ${order.orderNumber} placed on Hold_Credit. ${creditHold}`);
+        await this.updateStatus(organizationId, id, 'Hold_Credit', actorId, `${reason || 'Approved by manager'}; over the credit limit`);
+      } else {
+        await this.updateStatus(organizationId, id, 'Submitted', actorId, reason || 'Approved by manager');
+      }
     } else {
-      await this.rejectOrder(organizationId, id, actorId, reason || 'Pricing request rejected by manager');
+      await this.rejectOrder(organizationId, id, actorId, reason || 'Rejected by manager');
     }
+  }
+
+  /**
+   * An order waits in Pending_Approval before its credit check (see create).
+   * A manager's approval covers the price, discount or order value, not the
+   * credit limit, so the check runs when the order is approved.
+   */
+  private async creditHoldForOrder(organizationId: string, order: any): Promise<string | null> {
+    const outlet = await this.outletModel.findOne({ _id: asId(order.outletId), organizationId });
+    if (!outlet) return null;
+    const distributor = order.assignedDistributorId
+      ? await this.distributorModel.findOne({ _id: String(order.assignedDistributorId), organizationId })
+      : null;
+    return this.creditHold(outlet, distributor, order.totals?.grandTotal || 0, String(order._id));
   }
 
   async rejectOrder(organizationId: string, orderId: string, actorId: string, reason?: string): Promise<Order> {

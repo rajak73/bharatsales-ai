@@ -121,3 +121,17 @@ Required Daily Run Rate = (Period Target - Eligible Achieved Value) / Remaining 
 
 ## BR-025: Visit Trust Signals
 Visit verification considers: distance, GPS accuracy, server/device time difference, device integrity, duration, evidence, route consistency, and travel anomalies.
+
+## BR-026: Order Approval Settings
+Two tenant settings (Settings page) send a new order to Pending_Approval:
+- **Order approval threshold**: the order's grand total is above it.
+- **Discount authority**: a line's discount, as a percentage of its value, is
+  above the authority plus the discount of the scheme applied to the line
+  (if the line qualifies for that scheme).
+
+A blank setting turns its rule off. The approval request lists every reason
+the order needs approval, alongside BR-022 minimum price and MOQ exceptions.
+
+An order waiting for approval has not had its BR-006 credit check yet. When a
+manager approves it, from Approvals or on the order itself, the check runs: an
+order over a credit limit goes to Hold_Credit instead.

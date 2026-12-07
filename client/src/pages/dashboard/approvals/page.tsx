@@ -32,7 +32,7 @@ import { ErrorState } from '../../../components/common/ErrorState';
 
 type Regularization = AttendanceSession & { id?: string; _id?: string; regularizationReason?: string; user?: { name?: string; email?: string } };
 
-const TYPE_OPTIONS = ['All Types', 'Credit Limit', 'Discount', 'Overdue', 'Price'].map((t) => ({
+const TYPE_OPTIONS = ['All Types', 'Credit Limit', 'Discount', 'Order Value', 'Overdue', 'Price'].map((t) => ({
   value: t,
   label: t === 'All Types' ? 'All types' : t,
 }));
