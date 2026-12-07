@@ -1,15 +1,27 @@
 import { clientsClaim } from 'workbox-core';
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
 
 // This lets the service worker immediately claim the clients
 clientsClaim();
 
 declare const self: any;
 
-// This will be replaced by the Vite PWA plugin with the pre-cache manifest
-const precacheManifest = (self as any).__WB_MANIFEST;
-if (precacheManifest) {
-  console.log('Precache manifest present', precacheManifest.length, 'items');
-}
+// Cache the app shell (index.html, JS, CSS, icons, manifest) at install time,
+// so the app opens with no network. vite-plugin-pwa replaces __WB_MANIFEST
+// with the list of built files and their revisions. Caches of older builds are
+// removed once this one activates.
+precacheAndRoute(self.__WB_MANIFEST);
+cleanupOutdatedCaches();
+
+// The app is a single-page app: serve the precached index.html for every
+// in-app navigation (a reload or a deep link such as /beat), offline too.
+// In dev the manifest only holds the entry, so only "/" is handled there.
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('index.html'), {
+    allowlist: import.meta.env.DEV ? [/^\/$/] : undefined,
+  }),
+);
 
 // Ensure the service worker activates immediately
 self.addEventListener('install', () => {
