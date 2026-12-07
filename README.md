@@ -158,10 +158,11 @@ To run MongoDB, the API and the web build all in Docker, use `docker compose up 
 ```bash
 pnpm type-check        # all workspaces (Turborepo)
 pnpm lint
-pnpm test              # API Jest + Supertest specs, mobile Jest (sync queue / retry policy)
+pnpm test              # API Jest + Supertest specs, web Vitest (session, role guard, routes), mobile Jest (sync queue / retry policy)
 pnpm build
 
 pnpm --filter @bharatsales/server test   # API only (jest --runInBand)
+pnpm --filter @bharatsales/client test   # web dashboard only (Vitest + jsdom)
 npx playwright test                   # E2E: starts API, web and PWA dev servers (needs seeded MongoDB)
 ```
 
