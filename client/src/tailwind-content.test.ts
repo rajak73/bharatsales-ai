@@ -15,5 +15,7 @@ describe('tailwind content globs', () => {
   it('generate the classes that only @bharatsales/ui components use', async () => {
     const { css } = await postcss([tailwindcss(config)]).process('@tailwind utilities;', { from: undefined });
     for (const cls of UI_ONLY) expect(css).toContain(`.${cls} {`);
-  });
+    // Scanning every source file takes about 1.5 s alone, and longer than
+    // vitest's 5 s default while turbo runs the other workspaces' tasks.
+  }, 30_000);
 });
