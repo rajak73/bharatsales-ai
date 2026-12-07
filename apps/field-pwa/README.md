@@ -29,5 +29,3 @@ pnpm --filter @bharatsales/field-pwa dev                   # http://localhost:60
 ## Deploy
 
 On Vercel, set Root Directory to `apps/field-pwa`, the framework to Vite and the output to `dist`. `vercel.json` adds the SPA rewrite. Production builds take `VITE_API_URL` from `.env.production` (`https://bharatsales-ai.onrender.com`). Add the deployed URL to `CORS_ORIGINS` on the API. Details are in [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
-
-Capacitor is configured (`capacitor.config.ts`), but no native Android project is checked in.
