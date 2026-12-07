@@ -66,7 +66,7 @@ export function buildContainer(conn: Connection, opts: ContainerOptions = {}) {
   const authService = new AuthService(
     m.User, m.Tenant, m.Session, m.Token, auditService, notificationsService, emailProvider,
   );
-  const usersService = new UsersService(m.User, m.Token, m.Tenant, hierarchyService, emailProvider);
+  const usersService = new UsersService(m.User, m.Token, m.Tenant, hierarchyService, emailProvider, m.Session);
   const settingsService = new SettingsService(m.Tenant);
   const onboardingService = new OnboardingService(m.OnboardingState, m.Tenant);
 

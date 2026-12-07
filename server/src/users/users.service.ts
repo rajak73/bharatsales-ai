@@ -30,8 +30,17 @@ export class UsersService {
     private readonly tokenModel: Model<any>,
     private readonly tenantModel: Model<Tenant>,
     private readonly hierarchyService: HierarchyService,
-    private readonly emailProvider: BrevoEmailProvider
+    private readonly emailProvider: BrevoEmailProvider,
+    private readonly sessionModel: Model<any>
   ) {}
+
+  // Revoking a user's sessions also ends their access tokens (see
+  // authenticate()). keepSessionId leaves the caller's own session signed in.
+  private async revokeSessions(userId: string, keepSessionId?: string) {
+    const filter: Record<string, unknown> = { userId: String(userId), revoked: false };
+    if (keepSessionId) filter._id = { $ne: keepSessionId };
+    await this.sessionModel.updateMany(filter, { $set: { revoked: true } }).exec();
+  }
 
   async findAllByOrgId(organizationId: string, user?: any) {
     // Super Admin is a platform-level operator, not a member of any single
@@ -287,6 +296,16 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
+    // Deactivation, a role change or a new password ends the user's existing
+    // sessions. Someone changing their own password stays signed in on the
+    // device they used.
+    const deactivated = updateData.status !== undefined && updateData.status !== 'Active';
+    const roleChanged = updateData.role !== undefined && updateData.role !== target.role;
+    if (deactivated || roleChanged || updateData.password) {
+      const keepCurrent = isSelf && !deactivated && !roleChanged ? actor.sid : undefined;
+      await this.revokeSessions(id, keepCurrent);
+    }
+
     return user;
   }
 
@@ -298,6 +317,7 @@ export class UsersService {
     await this.assertCanManageUser(organizationId, actor, target);
 
     await this.userModel.deleteOne({ _id: id, organizationId }).exec();
+    await this.revokeSessions(id);
     return { deleted: true };
   }
 }
