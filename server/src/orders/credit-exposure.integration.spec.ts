@@ -3,9 +3,10 @@ import mongoose, { Connection } from 'mongoose';
 import { bootTestApp, TestApp, seedTestDatabase } from '../test/test-app';
 
 // BR-006: a new order goes on Hold_Credit when outstanding balance + the
-// outlet's open orders + the new order exceed its credit limit. Each test puts
-// one existing order in the database and places a new order that fits the limit
-// on its own but not together with that existing order.
+// outlet's open orders + its delivered but not yet invoiced orders + the new
+// order exceed its credit limit. Each test puts one existing order in the
+// database and places a new order that fits the limit on its own but not
+// together with that existing order.
 describe('Credit exposure (BR-006)', () => {
   jest.setTimeout(60000);
 
@@ -29,8 +30,8 @@ describe('Credit exposure (BR-006)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ idempotencyKey: `exposure-${++seq}`, outletId, items: [{ productId, quantity, unitPrice: 100 }], ...extra });
 
-  const insertOrder = (fields: { status: string; grandTotal: number; outletId?: string }) =>
-    connection.collection('orders').insertOne({
+  const insertOrder = async (fields: { status: string; grandTotal: number; outletId?: string; quantity?: number }) => {
+    const { insertedId } = await connection.collection('orders').insertOne({
       organizationId: orgId,
       idempotencyKey: `existing-${++seq}`,
       orderNumber: `EXISTING-${seq}`,
@@ -38,8 +39,30 @@ describe('Credit exposure (BR-006)', () => {
       assignedDistributorId: distributorId,
       createdByUserId: 'someone',
       status: fields.status,
-      items: [],
+      items: [{ productId, quantity: fields.quantity ?? 1, total: fields.grandTotal }],
       totals: { subTotal: 0, discountTotal: 0, cgstTotal: 0, sgstTotal: 0, igstTotal: 0, grandTotal: fields.grandTotal },
+    });
+    return String(insertedId);
+  };
+
+  const insertInvoice = (orderId: string, totalAmount: number) =>
+    connection.collection('invoices').insertOne({
+      organizationId: orgId,
+      invoiceNumber: `INV-EXISTING-${++seq}`,
+      orderId,
+      outletId,
+      totalAmount,
+      paidAmount: 0,
+      status: 'Unpaid',
+      dueDate: new Date().toISOString(),
+    });
+
+  const insertDelivery = (orderId: string, orderedQty: number, deliveredQty: number) =>
+    connection.collection('dispatches').insertOne({
+      organizationId: orgId,
+      orderId,
+      status: 'Partial_Delivery',
+      deliveredItems: [{ productId, orderedQty, dispatchedQty: orderedQty, deliveredQty, shortQty: orderedQty - deliveredQty }],
     });
 
   const setLimits = async (outletLimit: number, distributorLimit: number) => {
@@ -81,7 +104,9 @@ describe('Credit exposure (BR-006)', () => {
   });
 
   beforeEach(async () => {
-    await connection.collection('orders').deleteMany({ organizationId: orgId });
+    for (const name of ['orders', 'invoices', 'dispatches']) {
+      await connection.collection(name).deleteMany({ organizationId: orgId });
+    }
     await setLimits(CREDIT_LIMIT, 0);
   });
 
@@ -106,7 +131,7 @@ describe('Credit exposure (BR-006)', () => {
     },
   );
 
-  it.each(['Draft', 'Delivered', 'Partial_Delivery', 'Cancelled', 'Rejected'])(
+  it.each(['Draft', 'Cancelled', 'Rejected'])(
     'does not count an existing %s order',
     async (status) => {
       await insertOrder({ status, grandTotal: overTheLimit() });
@@ -114,6 +139,55 @@ describe('Credit exposure (BR-006)', () => {
       expect(res.body.status).not.toBe('Hold_Credit');
     },
   );
+
+  describe('delivered but not invoiced', () => {
+    it('counts a Delivered order', async () => {
+      await insertOrder({ status: 'Delivered', grandTotal: overTheLimit() });
+      const res = await placeOrder(QUANTITY).expect(201);
+      expect(res.body.status).toBe('Hold_Credit');
+    });
+
+    it.each(['Delivered', 'Partial_Delivery'])('stops counting a %s order once it is invoiced', async (status) => {
+      // The invoice amount is in the outstanding balance from then on.
+      const orderId = await insertOrder({ status, grandTotal: overTheLimit() });
+      await insertInvoice(orderId, overTheLimit());
+      const res = await placeOrder(QUANTITY).expect(201);
+      expect(res.body.status).not.toBe('Hold_Credit');
+    });
+
+    it('counts the delivered half of a Partial_Delivery', async () => {
+      const orderId = await insertOrder({ status: 'Partial_Delivery', grandTotal: 2 * overTheLimit(), quantity: 10 });
+      await insertDelivery(orderId, 10, 5);
+      const res = await placeOrder(QUANTITY).expect(201);
+      expect(res.body.status).toBe('Hold_Credit');
+    });
+
+    it('does not count the short half of a Partial_Delivery', async () => {
+      // The whole order would exceed the limit, the delivered half does not.
+      const orderId = await insertOrder({ status: 'Partial_Delivery', grandTotal: overTheLimit() + 2, quantity: 10 });
+      await insertDelivery(orderId, 10, 5);
+      const res = await placeOrder(QUANTITY).expect(201);
+      expect(res.body.status).not.toBe('Hold_Credit');
+    });
+
+    it('counts a whole Partial_Delivery that has no delivery details', async () => {
+      await insertOrder({ status: 'Partial_Delivery', grandTotal: overTheLimit(), quantity: 10 });
+      const res = await placeOrder(QUANTITY).expect(201);
+      expect(res.body.status).toBe('Hold_Credit');
+    });
+
+    it("does not count against the distributor's limit", async () => {
+      const distributorLimit = 5_000;
+      await setLimits(1_000_000, distributorLimit);
+      await insertOrder({
+        status: 'Delivered',
+        grandTotal: distributorLimit - newOrderTotal + 1,
+        outletId: new mongoose.Types.ObjectId().toString(),
+      });
+      const res = await placeOrder(QUANTITY).expect(201);
+      expect(res.body.status).not.toBe('Hold_Credit');
+    });
+  });
 
   it("counts held orders against the distributor's limit", async () => {
     const distributorLimit = 5_000;
