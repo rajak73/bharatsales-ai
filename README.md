@@ -21,9 +21,9 @@ All three talk to a single **Node.js + Express REST API** backed by **MongoDB**.
 
 | Layer | Technology |
 |-------|-----------|
-| Backend API (`server`) | **Node.js 22 + Express 4** + TypeScript, Mongoose 8, Zod validation, JWT auth, node-cron |
+| Backend API (`server`) | **Node.js 22 + Express 5** + TypeScript, Mongoose 8, Zod validation, JWT auth, node-cron |
 | Database | **MongoDB** as a replica set, because orders, dispatch, collections and sync use transactions. Uploaded photos are stored in **GridFS**. |
-| Web dashboard (`client`) | **React 18 + Vite**, react-router 7, Tailwind CSS, Recharts, Leaflet, shared components from `packages/ui` |
+| Web dashboard (`client`) | **React 19 + Vite**, react-router 7, Tailwind CSS, Recharts, Leaflet, shared components from `packages/ui` |
 | Android app (`apps/mobile`) | **Expo** (React Native), expo-router, SQLite offline queue, EAS Build |
 | Field PWA (`apps/field-pwa`) | React 19 + Vite, service worker (vite-plugin-pwa), Dexie (IndexedDB) offline queue |
 | Shared packages | `api-client` (axios HTTP client), `permissions` (RBAC matrix), `shared-types`, `ui` (design system) |

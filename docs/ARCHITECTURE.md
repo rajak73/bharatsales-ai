@@ -20,9 +20,9 @@ BharatSales AI is a multi-tenant SaaS platform for Indian FMCG, pharma and distr
 
 | Part | Stack |
 |------|-------|
-| API (`server`) | Node.js 22, Express 4, TypeScript, Mongoose 8, Zod, jsonwebtoken, bcryptjs, helmet, express-rate-limit, multer, node-cron |
+| API (`server`) | Node.js 22, Express 5, TypeScript, Mongoose 8, Zod, jsonwebtoken, bcryptjs, helmet, express-rate-limit, multer, node-cron |
 | Database | MongoDB replica set (transactions), GridFS for photos |
-| Web dashboard (`client`) | React 18, Vite, react-router 7, Tailwind, Recharts, Leaflet; shared components from `packages/ui` (see `client/UI_GUIDE.md`) |
+| Web dashboard (`client`) | React 19, Vite, react-router 7, Tailwind, Recharts, Leaflet; shared components from `packages/ui` (see `client/UI_GUIDE.md`) |
 | Field PWA (`apps/field-pwa`) | React 19, Vite, service worker (vite-plugin-pwa, injectManifest), Dexie (IndexedDB) offline queue. |
 | Mobile (`apps/mobile`) | Expo / React Native, expo-router, SecureStore for tokens, expo-sqlite offline queue, EAS Build |
 | Shared packages | `api-client` (typed HTTP client), `permissions` (RBAC matrix), `shared-types`, `ui` |
