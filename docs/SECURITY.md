@@ -54,8 +54,8 @@ Limits key on `req.ip`, so `TRUST_PROXY` must match the real number of proxies i
 - Production secrets live in the Render / Vercel dashboards (`render.yaml` marks them `sync: false`). CI uses throwaway test secrets.
 - Rotate `JWT_SECRET` (this logs everyone out once) and the MongoDB Atlas password whenever they may have been exposed, for example after being pasted into chat, committed, or shared.
 - **Known exposure:** a MongoDB Atlas connection string with its password was committed to this repository's git history. Removing it from current files does not remove it from history, so that database user's password must be rotated (see [DEPLOYMENT.md](DEPLOYMENT.md#1-mongodb-atlas)). Never commit connection strings.
-- The seed scripts print `Connected to MongoDB: <uri>`, password included. Run them only in a private terminal, never in shared CI logs, against a production URI.
-- **Demo accounts** are created only by the local seed (`pnpm --filter @bharatsales/server seed`) with a shared demo password. The seed refuses `NODE_ENV=production` unless `ALLOW_PROD_SEED=true`. Demo accounts must never exist on production: create real admins with `seed:platform-admin` and a strong `PLATFORM_ADMIN_PASSWORD`.
+- The seed scripts print `Connected to MongoDB: <uri>` with the user name and password replaced by `***`.
+- **Demo accounts** are created only by the local seed (`pnpm --filter @bharatsales/server seed`) with a shared demo password. The seed deletes data, so it refuses any database that is not local (anything other than `localhost`, `127.0.0.1`, `::1` or a single-label docker host such as `mongo`; every `mongodb+srv://` URI counts as remote) unless `SEED_ALLOW_REMOTE=true`, and refuses `NODE_ENV=production` unless `ALLOW_PROD_SEED=true`. Demo accounts must never exist on production: create real admins with `seed:platform-admin` and a strong `PLATFORM_ADMIN_PASSWORD`.
 
 ## Required production environment
 
@@ -87,5 +87,4 @@ Do not open a public issue. Contact the repository owner privately with steps to
 - No per-tenant rate limits or CAPTCHA on public forms.
 - No Content-Security-Policy on the API (it serves JSON). The web app's CSP is up to the host (Vercel).
 - Uploaded photos are served without authentication to anyone who knows the (random, 128-bit) file name.
-- The demo seed's only production guard is `NODE_ENV=production`. Run with a production `MONGODB_URI` but without that variable, it would wipe the production data.
 - SMS OTP delivery is not implemented. OTPs go only by email, and the Twilio variables have no effect.

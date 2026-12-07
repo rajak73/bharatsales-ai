@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import * as bcrypt from 'bcryptjs';
+import { redactMongoUri } from './core/mongo-uri';
 
 // One-off bootstrap script: creates or upgrades a single real platform-operator
 // account. Run manually per environment (local, Render) — never exposed via
@@ -21,7 +22,7 @@ async function bootstrap() {
 
   const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/bharatsales';
   await mongoose.connect(uri);
-  console.log('Connected to MongoDB:', uri);
+  console.log('Connected to MongoDB:', redactMongoUri(uri));
 
   const db = mongoose.connection.db;
   if (!db) {

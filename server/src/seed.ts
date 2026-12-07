@@ -1,11 +1,24 @@
 import mongoose from 'mongoose';
 import * as bcrypt from 'bcryptjs';
+import { isLocalMongoUri, redactMongoUri } from './core/mongo-uri';
 
 type Db = mongoose.mongo.Db;
 
 export function assertSeedAllowed() {
   if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
     throw new Error('Seeding is blocked when NODE_ENV=production. Set ALLOW_PROD_SEED=true to override.');
+  }
+}
+
+// The demo seed deletes data, so by default it only runs against a database on
+// this machine or a docker-compose service. NODE_ENV alone is not enough: a
+// shell with a production MONGODB_URI but no NODE_ENV would otherwise wipe it.
+export function assertSeedTargetAllowed(uri: string) {
+  if (!isLocalMongoUri(uri) && process.env.SEED_ALLOW_REMOTE !== 'true') {
+    throw new Error(
+      `Refusing to seed ${redactMongoUri(uri)}: the demo seed deletes data and only runs against a local database. ` +
+        'Set SEED_ALLOW_REMOTE=true if this really is a throwaway database.',
+    );
   }
 }
 
@@ -399,8 +412,9 @@ export async function seedDatabase(db: Db, opts: { quiet?: boolean } = {}) {
 async function main() {
   assertSeedAllowed();
   const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/bharatsales';
+  assertSeedTargetAllowed(uri);
   await mongoose.connect(uri);
-  console.log('Connected to MongoDB:', uri);
+  console.log('Connected to MongoDB:', redactMongoUri(uri));
   const db = mongoose.connection.db;
   if (!db) {
     throw new Error('Database connection not established');

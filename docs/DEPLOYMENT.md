@@ -101,6 +101,7 @@ Checked against `server/src/env.ts` (validated at boot) and every `process.env` 
 | `BREVO_SMS_SENDER` | optional | SMS sender id (default `BharatAI`). |
 | `PORT` | leave unset | Render injects it. The default is 6002. |
 | `ALLOW_PROD_SEED` | **do not set on the service** | Read only by the seed scripts, never by the running API. Use it only on your own shell for a one-off admin bootstrap (step 6). |
+| `SEED_ALLOW_REMOTE` | **never set for production** | Read only by the demo seed. Lets it run against a database that is not local, which it otherwise refuses because it deletes data. |
 | `MOCK_SSO_ENABLED` | **do not set** | Mounts mock Google/Microsoft SSO endpoints. It is ignored whenever `NODE_ENV=production`. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | no effect | Read, but SMS sending is not implemented: OTP SMS is never sent (OTPs also go by email). |
 
@@ -199,7 +200,7 @@ Android will not install an APK over an existing install with a lower or equal `
 
 ## 6. Create the first platform admin
 
-Never run the demo seed (`pnpm --filter @bharatsales/server seed`) against production. It **deletes** the data in the target collections and creates demo accounts that all share the password `password123`. Its only safety guard is `NODE_ENV=production`.
+Never run the demo seed (`pnpm --filter @bharatsales/server seed`) against production. It **deletes** the data in the target collections and creates demo accounts that all share the password `password123`. It refuses to run against a database that is not local (every Atlas `mongodb+srv://` URI counts as remote) unless `SEED_ALLOW_REMOTE=true`, and refuses `NODE_ENV=production` unless `ALLOW_PROD_SEED=true`. Never set either override for production.
 
 Create the real platform operator with `seed:platform-admin` instead. It upserts one user by email (`role: Super Admin`, `platformAdmin: true`) and touches nothing else. Run it once from your own machine; your IP must be allowed in Atlas:
 
@@ -213,7 +214,7 @@ pnpm run seed:platform-admin
 ```
 
 - The seed scripts do **not** load `server/.env`. They read only the variables on the command line or in your shell.
-- The script prints `Connected to MongoDB: <uri>`, **including the password**. Run it in a private terminal, not in shared CI logs, and clear your shell history afterwards (the password is also on the command line).
+- The script prints `Connected to MongoDB: <uri>` with the user name and password replaced by `***`. The password is still on the command line, so run it in a private terminal and clear your shell history afterwards.
 - Use a lowercase email. The password is not checked against the app's password policy, so choose a strong one yourself.
 - Log in to the web dashboard as this user. Tenant (company) admins are then created from the product: the Super Admin console creates a tenant together with its admin user (`POST /superadmin/tenants`), or a company signs up (`/auth/register`) and the platform admin activates it. Company admins invite their own users.
 

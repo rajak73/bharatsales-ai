@@ -54,7 +54,7 @@ NODE_ENV=production ALLOW_PROD_SEED=true MONGODB_URI="<atlas-uri>" \
   pnpm run seed:platform-admin
 ```
 
-The seed scripts do not read `server/.env`. They print the connection URI, password included, so run them in a private terminal. Full notes: [DEPLOYMENT.md, step 6](DEPLOYMENT.md#6-create-the-first-platform-admin).
+The seed scripts do not read `server/.env`. They print the connection URI with the user name and password replaced by `***`. The password is still on the command line, so run them in a private terminal. Full notes: [DEPLOYMENT.md, step 6](DEPLOYMENT.md#6-create-the-first-platform-admin).
 
 ## Troubleshooting
 
