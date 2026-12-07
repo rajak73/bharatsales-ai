@@ -28,7 +28,7 @@ const SIDE: Record<NonNullable<TooltipProps['side']>, string> = {
  */
 export function Tooltip({ content, side = 'top', children, delay = 300, className, wrapperClassName, disabled }: TooltipProps) {
   const [open, setOpen] = React.useState(false);
-  const timer = React.useRef<ReturnType<typeof setTimeout>>();
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const id = React.useId();
 
   const show = () => {

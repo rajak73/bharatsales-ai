@@ -4,7 +4,7 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 
 ## Product and features
 
-- **Two rep apps with duplicated functionality.** The Android app (`apps/mobile`, Expo) and the field PWA (`apps/field-pwa`, React + Vite) implement the same rep workflows separately: beats, visits, attendance, orders and the offline queue. The mobile code is a port of the PWA's. Fixes have to be made twice, and the two can drift. The PWA and the web dashboard both use react-router 7, but the PWA is on React 19 and the dashboard on React 18.
+- **Two rep apps with duplicated functionality.** The Android app (`apps/mobile`, Expo) and the field PWA (`apps/field-pwa`, React + Vite) implement the same rep workflows separately: beats, visits, attendance, orders and the offline queue. The mobile code is a port of the PWA's. Fixes have to be made twice, and the two can drift.
 - **Roles are coarse.** There are five roles. Finance, auditor and read-only viewer are not separate roles, and there are no field-level permissions ([PERMISSION_MATRIX.md](PERMISSION_MATRIX.md)).
 - **No AI or ML features.** Despite the product name, no AI model or external AI provider is integrated.
 - **SSO is mock only.** `/auth/sso/google` and `/auth/sso/microsoft` are mocks that are only mounted with `MOCK_SSO_ENABLED=true` outside production. No real OAuth integration exists.
