@@ -44,6 +44,10 @@ dispatch recorded as delivered (the whole order if there are no delivery
 details). Once an order is invoiced, its amount is part of Current Outstanding
 instead. This term applies to the outlet only, not to the distributor's limit.
 
+Only Delivered and Partial_Delivery orders can be invoiced, and a
+Partial_Delivery is invoiced for the same delivered quantities, so the amount
+moves from unbilled delivered value to Current Outstanding unchanged.
+
 ## BR-007: Overdue Invoice Blocking
 If any invoice exceeds overdue tolerance:
 - Block new orders, OR
