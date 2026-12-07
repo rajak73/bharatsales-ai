@@ -20,10 +20,10 @@ function makeApp(isSessionActive: SessionCheck) {
   return app;
 }
 
-const token = (expiresIn: number | `${number}m` = '15m') =>
+const token = () =>
   jwt.sign({ sub: 'u1', sid: 's1', orgId: 'o1', role: 'Sales Manager' }, process.env.JWT_SECRET as string, {
     algorithm: 'HS256',
-    expiresIn,
+    expiresIn: '15m',
   });
 
 const dataEvents = (text: string) => text.split('\n\n').filter((chunk) => chunk.includes('data: '));
@@ -44,10 +44,24 @@ describe('GET /live-map/stream', () => {
   }, 5000);
 
   it('ends the stream when the access token expires', async () => {
-    const app = makeApp(async () => true);
-    const res = await request(app).get('/live-map/stream').set('Authorization', `Bearer ${token(1)}`);
-    expect(res.status).toBe(200);
-    expect(dataEvents(res.text).length).toBeGreaterThan(0);
+    // Move the clock instead of waiting for a real expiry: with a 1s token the
+    // time left depends on where in the second it was signed, so on a busy
+    // machine it could expire before the first tick.
+    const expired = Date.now() + 16 * 60 * 1000;
+    let checks = 0;
+    // authenticate() makes the first session check and the first tick the
+    // second; from then on the 15m token has expired.
+    const app = makeApp(async () => {
+      if (++checks === 2) jest.spyOn(Date, 'now').mockReturnValue(expired);
+      return true;
+    });
+    try {
+      const res = await request(app).get('/live-map/stream').set('Authorization', `Bearer ${token()}`);
+      expect(res.status).toBe(200);
+      expect(dataEvents(res.text)).toHaveLength(1);
+    } finally {
+      jest.restoreAllMocks();
+    }
   }, 5000);
 
   it('ends the stream when the session check fails', async () => {
