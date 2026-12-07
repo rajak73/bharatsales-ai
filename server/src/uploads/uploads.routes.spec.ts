@@ -9,6 +9,7 @@ import { createUploadsRouter } from './uploads.routes';
 import { detectImageExtension } from './image-type';
 import { errorHandler } from '../core/error-handler';
 import { GridFsStorageProvider, IStorageProvider, UPLOADS_BUCKET } from './storage.provider';
+import { TEST_CONNECT_OPTIONS } from '../test/connect-options';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 
@@ -91,7 +92,7 @@ describe('GridFS uploads: upload + public fetch', () => {
   beforeAll(async () => {
     const uri = process.env.MONGODB_URI;
     if (!uri) throw new Error('MONGODB_URI not set (jest globalSetup)');
-    conn = await mongoose.createConnection(uri, { dbName: `uploads_spec_${process.env.JEST_WORKER_ID || '1'}` }).asPromise();
+    conn = await mongoose.createConnection(uri, { ...TEST_CONNECT_OPTIONS, dbName: `uploads_spec_${process.env.JEST_WORKER_ID || '1'}` }).asPromise();
     await conn.db!.dropDatabase();
     legacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-uploads-'));
     fs.writeFileSync(path.join(legacyDir, '1712345678901-old-photo.jpg'), JPEG);

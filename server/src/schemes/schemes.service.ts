@@ -28,7 +28,7 @@ export class SchemesService {
     const scheme = await this.schemeModel.findOneAndUpdate(
       { _id: String(id), organizationId },
       { $set: toSafeUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!scheme) throw new NotFoundException('Scheme not found');
     return scheme;

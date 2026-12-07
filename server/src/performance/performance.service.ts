@@ -1,5 +1,6 @@
 import { Model } from 'mongoose';
-import { SalesTarget, Order, PaymentCollection, Visit } from '@bharatsales/shared-types';
+import { SalesTarget, PaymentCollection, Visit } from '@bharatsales/shared-types';
+import { Order } from '../schemas/order.schema';
 import { HierarchyService } from '../hierarchy/hierarchy.service';
 import { TargetsService } from '../targets/targets.service';
 

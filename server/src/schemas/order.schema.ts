@@ -81,6 +81,9 @@ export interface Order {
   totals: OrderTotals;
   notes?: string;
   statusHistory?: { status: string; actorId: string; timestamp: Date; reason?: string }[];
+  // Set by `timestamps: true`.
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export const OrderSchema = new Schema(

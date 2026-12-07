@@ -17,7 +17,7 @@ describe('PriceListsService update query safety', () => {
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       { _id: 'p1', organizationId: 'org1' },
       { $set: { name: 'Wholesale', pricingRules: { sku1: { price: 10, tiers: [1, 2] }, flag: true, none: null } } },
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 

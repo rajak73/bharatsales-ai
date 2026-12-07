@@ -2,12 +2,12 @@ import { Schema, Document } from 'mongoose';
 
 export type TenantDocument = Tenant & Document;
 
-interface Branding {
+export interface Branding {
   logoUrl?: string;
   primaryColor?: string;
 }
 
-interface BillingHistory {
+export interface BillingHistory {
   id: string;
   date: string;
   plan: string;

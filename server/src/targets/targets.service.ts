@@ -252,7 +252,7 @@ export class TargetsService {
     const target = await this.targetModel.findOneAndUpdate(
       { _id: id, organizationId },
       { $set: toSafeUpdate(data) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     if (!target) throw new NotFoundException('Target not found');
     return { ...target.toObject(), id: target._id.toString() };

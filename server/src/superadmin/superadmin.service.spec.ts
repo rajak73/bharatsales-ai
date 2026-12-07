@@ -132,7 +132,7 @@ describe('SuperadminService', () => {
       expect(mockTenantModel.findByIdAndUpdate).toHaveBeenCalledWith(
         'tenant1',
         { plan: 'Growth', billingCycle: 'Monthly', subscriptionUsersLimit: 25 },
-        { new: true }
+        { returnDocument: 'after' }
       );
     });
   });

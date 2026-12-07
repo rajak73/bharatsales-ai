@@ -72,7 +72,7 @@ export class ProductsService {
     const product = await this.productModel.findOneAndUpdate(
       { _id: String(id), organizationId },
       { $set: toSafeUpdate(updateData) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
     
     if (!product) {

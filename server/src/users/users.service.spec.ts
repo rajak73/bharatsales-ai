@@ -209,7 +209,7 @@ describe('UsersService', () => {
       expect(mockUserModel.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: 'target1', organizationId: 'org1' },
         { $set: { name: 'New' } },
-        { new: true }
+        { returnDocument: 'after' }
       );
     });
   });

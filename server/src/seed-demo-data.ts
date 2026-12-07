@@ -247,7 +247,7 @@ async function bootstrap() {
       const inv = await InventoryModel.findOneAndUpdate(
         { organizationId, productId: product._id.toString(), distributorId, batch: `BATCH-DEMO-${(i % products.length) + 1}-DIST` },
         { $inc: { reservedStock: quantity } },
-        { new: true },
+        { returnDocument: 'after' },
       );
       if (inv) allocations = [{ inventoryId: inv._id.toString(), batch: inv.batch, quantity }];
     }

@@ -112,7 +112,7 @@ export class HierarchyService {
     const node = await this.hierarchyModel.findOneAndUpdate(
       { _id: id, organizationId },
       { $set: toSafeUpdate(updateData) },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
 
     if (updateData.managerId) {

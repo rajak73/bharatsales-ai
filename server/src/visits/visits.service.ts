@@ -2,7 +2,7 @@ import { NotFoundException, BadRequestException } from '../core/http-errors';
 import { Model, Types } from 'mongoose';
 import { Visit } from '../schemas/visit.schema';
 import { Outlet } from '../schemas/outlet.schema';
-import { Order } from '@bharatsales/shared-types';
+import { Order } from '../schemas/order.schema';
 import { calculateDistanceMeters } from '../common/geo.util';
 
 export class VisitsService {
@@ -104,7 +104,7 @@ export class VisitsService {
     // Verify Business Logic: Visit cannot complete if Draft Order exists
     const draftOrder = await this.orderModel.findOne({
       createdByUserId: userId,
-      outletId: visit.outlet,
+      outletId: String(visit.outlet),
       status: 'Draft',
       createdAt: { $gte: visit.checkInTime }
     });
