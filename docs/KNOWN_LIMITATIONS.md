@@ -38,7 +38,6 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 - **Batch sync endpoints are unused.** `GET /sync/pull` and `POST /sync/push` exist and are tested, but both field clients replay their queues through the regular endpoints ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)).
 - **Offline conflicts are not resolved interactively.** A rejected queued item becomes "failed" with the server's message, and the user can only retry or discard it.
 - **Uploaded photos are public by URL.** `GET /uploads/<name>` needs no auth, and the 128-bit random name is the only protection.
-- **The seed guard is weak.** The demo seed deletes data and is blocked only when `NODE_ENV=production`. Running it with a production `MONGODB_URI` but without `NODE_ENV=production` would wipe production. The seed scripts also print the connection URI, password included.
 - **No migrations framework.** Schema changes rely on Mongoose defaults. Restoring data means an Atlas backup.
 - **Leftover config.** `packages/api-client` still checks `NEXT_PUBLIC_API_URL` first (from the old Next.js app). Nothing sets it today. `JWT_REFRESH_SECRET` is accepted but unused.
 - **No load testing, APM, log aggregation or alerting.** Monitoring is limited to the Render health check (`/health`) and Render logs.

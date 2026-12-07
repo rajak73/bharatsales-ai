@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import * as bcrypt from 'bcryptjs';
+import { redactMongoUri } from './core/mongo-uri';
 import { randomUUID } from 'crypto';
 import { registerModels } from './models';
 import type { Order } from './schemas';
@@ -28,7 +29,7 @@ async function bootstrap() {
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@bharatfoods.com';
 
   await mongoose.connect(uri);
-  console.log('Connected to MongoDB:', uri);
+  console.log('Connected to MongoDB:', redactMongoUri(uri));
 
   const models = registerModels(mongoose.connection);
   const TenantModel = models.Tenant;
