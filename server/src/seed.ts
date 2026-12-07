@@ -212,7 +212,8 @@ export async function seedDatabase(db: Db, opts: { quiet?: boolean } = {}) {
     updatedAt: new Date()
   })).insertedId.toString();
 
-  // Distributor users
+  // Distributor users. distributorId links them to their distributor: without
+  // it they cannot see or act on any order routed to it.
   await db.collection('users').insertMany([
     {
       organizationId: org1Id,
@@ -220,6 +221,7 @@ export async function seedDatabase(db: Db, opts: { quiet?: boolean } = {}) {
       email: 'owner@saketdist.com',
       password: defaultPassword,
       role: 'Distributor',
+      distributorId,
       territoryIds: [territoryId],
       status: 'Active',
       createdAt: new Date(),
@@ -231,6 +233,7 @@ export async function seedDatabase(db: Db, opts: { quiet?: boolean } = {}) {
       email: 'staff@saketdist.com',
       password: defaultPassword,
       role: 'Distributor',
+      distributorId,
       territoryIds: [territoryId],
       status: 'Active',
       createdAt: new Date(),

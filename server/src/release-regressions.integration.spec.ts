@@ -68,7 +68,8 @@ describe('Release regressions (e2e)', () => {
 
     const distributor = await connection.collection('distributors').findOne({ organizationId: orgId });
     distributorId = distributor!._id.toString();
-    await users.updateOne({ _id: distUser!._id }, { $set: { distributorId } });
+    // The seed links its distributor users to the distributor.
+    expect(distUser!.distributorId).toBe(distributorId);
 
     const outlet = await connection.collection('outlets').findOne({ organizationId: orgId });
     outletId = outlet!._id.toString();
