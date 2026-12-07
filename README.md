@@ -152,6 +152,8 @@ To run MongoDB, the API and the web build all in Docker, use `docker compose up 
 | `owner@saketdist.com`, `staff@saketdist.com` | Distributor (linked to Saket Distributors, which serves the seeded outlet) |
 | `admin@rajpharma.com` | Organization Admin of a second tenant (for isolation tests) |
 
+Bharat Foods is seeded with an order approval threshold of ₹10,000 and a discount authority of 10% (Settings → Orders & approvals), so larger orders and discounts go to Approvals.
+
 **These accounts are for local development and tests only. They must never exist on a shared or production database.** The seed runs only against a database on this machine (`localhost`, `127.0.0.1`, `::1`) or a single-label docker host such as `mongo`. It refuses any other `MONGODB_URI`, including every `mongodb+srv://` (Atlas) URI, unless `SEED_ALLOW_REMOTE=true` is set. With `NODE_ENV=production` it also refuses unless `ALLOW_PROD_SEED=true` is set. Never set either override for a production cluster. Create production admins with `seed:platform-admin` and a strong password (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#6-create-the-first-platform-admin)). If a demo account ever reaches production, delete it or change its password straight away.
 
 ---
