@@ -44,12 +44,15 @@ d('sync queue ownership', () => {
   let dispatch: jest.Mock;
 
   const load = () => {
+    // isolateModules needs synchronous require() to load fresh module instances.
+    /* eslint-disable @typescript-eslint/no-require-imports */
     jest.isolateModules(() => {
       q = require('./syncQueue');
       engine = require('../sync/syncEngine');
       session = require('../store/sessionStore');
       dispatch = require('../sync/dispatch').dispatchSyncAction;
     });
+    /* eslint-enable @typescript-eslint/no-require-imports */
   };
 
   const login = (id: string) => session.useSessionStore.getState().setUser({ id, role: 'Sales Representative' });
