@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator, type RateLimitRequestHandler } from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { isTestRuntime } from './runtime';
 
@@ -34,7 +34,7 @@ function ipEmailKey(req: Request): string {
   return `${ipKey(req)}|${email}`;
 }
 
-function makeLimiter(limit: number, keyGenerator: (req: Request) => string) {
+function makeLimiter(limit: number, keyGenerator: (req: Request) => string): RateLimitRequestHandler {
   return rateLimit({
     windowMs: WINDOW_MS,
     limit,
@@ -113,7 +113,7 @@ function userOrIpKey(req: Request): string {
   return key;
 }
 
-export const apiLimiter = rateLimit({
+export const apiLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 60 * 1000,
   // 1200/min per user (20 req/s sustained); 3000/min for a shared anonymous IP.
   limit: (req: Request) => (userOrIpKey(req).startsWith('user:') ? 1200 : 3000),
