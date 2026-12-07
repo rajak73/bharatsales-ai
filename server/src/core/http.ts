@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { z, ZodTypeAny } from 'zod';
 import { BadRequestException } from './http-errors';
+import { setRequestQuery } from './request-query';
 
 // Authenticated user attached by `authenticate` — same JWT payload shape the
 // Nest JwtAuthGuard used to put on request.user.
@@ -15,7 +16,10 @@ export interface AuthUser {
   [key: string]: any;
 }
 
-export type AuthedRequest = Request & { user: AuthUser };
+// Express 5 types route params as `string | string[]` because a wildcard
+// (`*name`) captures an array. No route here uses a wildcard, so every param
+// is a single string.
+export type AuthedRequest = Request & { user: AuthUser; params: Record<string, string> };
 
 type Handler = (req: AuthedRequest, res: Response) => Promise<any> | any;
 
@@ -73,8 +77,7 @@ export function validateQuery(schema: ZodTypeAny): RequestHandler {
     if (!parsed.success) {
       return next(new BadRequestException(formatZodError(parsed.error)));
     }
-    // req.query is a getter in Express 5; assigning works in Express 4.
-    (req as any).query = parsed.data;
+    setRequestQuery(req, parsed.data);
     next();
   };
 }

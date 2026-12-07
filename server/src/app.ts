@@ -4,7 +4,7 @@ import compression from 'compression';
 import cors, { CorsOptions } from 'cors';
 
 import type { Container } from './container';
-import { sanitizeInput } from './core/sanitize.middleware';
+import { useRequestParsing } from './core/request-parsing';
 import type { SessionCheck } from './core/auth.middleware';
 import { notFoundHandler, errorHandler } from './core/error-handler';
 import { Logger } from './core/logger';
@@ -138,9 +138,7 @@ export function createApp(c: Container): Express {
     }),
   );
   app.use(cors(corsOptions()));
-  app.use(express.json({ limit: '2mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
-  app.use(sanitizeInput);
+  useRequestParsing(app);
 
   app.use(apiLimiter);
 
