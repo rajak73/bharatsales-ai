@@ -1,5 +1,8 @@
 # BharatSales AI
 
+[![CI](https://github.com/rajak73/bharatsales-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rajak73/bharatsales-ai/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/rajak73/bharatsales-ai/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/rajak73/bharatsales-ai/actions/workflows/codeql.yml)
+
 **Field sales automation and distributor management SaaS for Indian businesses.**
 
 BharatSales AI lets a company plan its field reps' beats, verify visits with GPS, book orders (pricing, schemes, GST, credit checks, approvals), run distributor inventory, dispatch and returns, record collections, and see it all on dashboards and a live map. It is multi-tenant, with five roles (Super Admin, Organization Admin, Sales Manager, Sales Representative, Distributor) and a sales hierarchy that limits managers to their own team.
