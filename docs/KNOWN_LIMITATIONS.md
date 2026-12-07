@@ -24,7 +24,6 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 
 ## Field PWA
 
-- **Capacitor is configured but unused.** `capacitor.config.ts` and `@capacitor/android` are present, but no `android/` native project is checked in.
 - Needs a browser with service-worker and IndexedDB support. Tokens are kept in `localStorage`.
 
 ## Web dashboard
