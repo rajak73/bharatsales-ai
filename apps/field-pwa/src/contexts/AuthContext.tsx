@@ -31,19 +31,20 @@ function clearSession() {
   localStorage.removeItem('user');
 }
 
+function hasAllowedSession(): boolean {
+  return Boolean(localStorage.getItem('bharatsales_token')) && getStoredRole() === ALLOWED_ROLE;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  // The stored session is read synchronously, so the first render already
+  // knows whether to show the app or the login screen.
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(hasAllowedSession);
 
   useEffect(() => {
-    // Check if token exists on mount, and that it belongs to an allowed role
-    const token = localStorage.getItem('bharatsales_token');
-    if (token && getStoredRole() === ALLOWED_ROLE) {
-      setIsAuthenticated(true);
-    } else if (token) {
+    // A token stored for another role cannot be used in this app.
+    if (!hasAllowedSession() && localStorage.getItem('bharatsales_token')) {
       clearSession();
     }
-    setIsInitializing(false);
   }, []);
 
   const login = async (credentials: any) => {
@@ -68,10 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearSession();
     setIsAuthenticated(false);
   };
-
-  if (isInitializing) {
-    return null; // Or a nice splash screen loading spinner
-  }
 
   return (
     <AuthContext.Provider value={{ isAuthenticated, login, logout }}>

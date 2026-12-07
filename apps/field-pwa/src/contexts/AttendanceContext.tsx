@@ -36,8 +36,22 @@ export function AttendanceProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    refreshSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    AttendanceService.getCurrentSession()
+      .then((session) => {
+        if (!cancelled) setActiveSession(session);
+      })
+      .catch((error) => {
+        console.error('Failed to fetch attendance session', error);
+        if (!cancelled) setActiveSession(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isAuthenticated]);
 
   // Live Tracking Interval
