@@ -23,6 +23,16 @@ updates:
       - dependency-name: "@react-native-community/*"
       - dependency-name: "@expo/*"
       - dependency-name: "jest-expo"
+      - dependency-name: "eslint-config-expo"
+        update-types: ["version-update:semver-major"]
+      # apps/mobile pins react, react-dom and their types to the versions its
+      # Expo SDK ships, and Dependabot bumps a package in every workspace at
+      # once. Update React in client and field-pwa by hand; mobile follows
+      # `npx expo install --fix`.
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "@types/react"
+      - dependency-name: "@types/react-dom"
       # typescript-eslint (peer typescript <6.1.0) and ts-jest (<7) do not
       # support TypeScript 7 yet. Revisit when both do.
       - dependency-name: "typescript"
@@ -35,6 +45,12 @@ updates:
       # Tailwind 4 replaces the JS config and PostCSS plugin. client, field-pwa
       # and the @bharatsales/ui preset have to move together, by hand.
       - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      # tailwind-merge 3 supports Tailwind 4 only; stay on 2.x with Tailwind 3.
+      - dependency-name: "tailwind-merge"
+        update-types: ["version-update:semver-major"]
+      # Keep @types/node on the Node major the apps run on (.node-version).
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
