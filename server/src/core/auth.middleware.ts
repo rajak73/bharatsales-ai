@@ -3,19 +3,42 @@ import jwt from 'jsonwebtoken';
 import { RBAC, Action, Resource } from '@bharatsales/permissions';
 import { UnauthorizedException, ForbiddenException } from './http-errors';
 
+// Checks that the login session an access token belongs to is still usable.
+// createApp() stores it in app.locals.isSessionActive.
+export type SessionCheck = (sessionId: string, userId: string) => Promise<boolean>;
+
 // Replaces the Nest JwtAuthGuard: verifies the Bearer access token and puts
-// its payload ({ sub, email, orgId, role, ... }) on req.user.
+// its payload ({ sub, sid, email, orgId, role, ... }) on req.user.
 export const authenticate: RequestHandler = (req, _res, next) => {
   const [type, token] = req.headers.authorization?.split(' ') ?? [];
   if (type !== 'Bearer' || !token) {
     return next(new UnauthorizedException('Authentication token is missing'));
   }
+  let payload: any;
   try {
-    (req as any).user = jwt.verify(token, process.env.JWT_SECRET as string, { algorithms: ['HS256'] });
-    next();
+    payload = jwt.verify(token, process.env.JWT_SECRET as string, { algorithms: ['HS256'] });
   } catch {
-    next(new UnauthorizedException('Authentication token is invalid or expired'));
+    return next(new UnauthorizedException('Authentication token is invalid or expired'));
   }
+  // Tokens issued before access tokens carried their session id have no sid
+  // and stay valid until they expire (at most 15 minutes).
+  if (!payload.sid) {
+    (req as any).user = payload;
+    return next();
+  }
+  // A revoked session (logout, password change, deactivation) ends its access
+  // tokens at once instead of when they expire.
+  const isSessionActive = req.app?.locals?.isSessionActive as SessionCheck | undefined;
+  if (!isSessionActive) {
+    return next(new UnauthorizedException('Authentication token is invalid or expired'));
+  }
+  isSessionActive(String(payload.sid), String(payload.sub)).then((active) => {
+    if (!active) {
+      return next(new UnauthorizedException('Your session has ended. Please log in again.'));
+    }
+    (req as any).user = payload;
+    next();
+  }, next);
 };
 
 // Replaces PermissionsGuard + @RequirePermissions(resource, action).

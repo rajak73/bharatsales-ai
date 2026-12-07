@@ -23,6 +23,9 @@ describe('UsersService', () => {
   const mockTenantModel = { findById: jest.fn() };
   const mockHierarchyService = { getTeamUserIds: jest.fn() };
   const mockEmailProvider = { sendEmail: jest.fn().mockResolvedValue(true) };
+  const mockSessionModel = {
+    updateMany: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ modifiedCount: 0 }) }),
+  };
 
   beforeEach(async () => {
     service = new UsersService(
@@ -31,6 +34,7 @@ describe('UsersService', () => {
       mockTenantModel as any,
       mockHierarchyService as any,
       mockEmailProvider as any,
+      mockSessionModel as any,
     );
   });
 

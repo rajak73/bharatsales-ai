@@ -5,7 +5,8 @@ This describes what the API (`server`, Node.js + Express) actually enforces toda
 ## Authentication
 
 - **Passwords** are hashed with bcrypt (cost 10). Policy (`core/validation.ts`): 8-128 characters with at least one letter and one digit, applied to register, reset, invitation acceptance and user creation.
-- **Access tokens:** HS256 JWT signed with `JWT_SECRET`, valid for 15 minutes, sent as `Authorization: Bearer <token>`. `core/auth.middleware.ts` `authenticate` verifies them and pins the algorithm to HS256.
+- **Access tokens:** HS256 JWT signed with `JWT_SECRET`, valid for 15 minutes, sent as `Authorization: Bearer <token>`. `core/auth.middleware.ts` `authenticate` verifies them and pins the algorithm to HS256. Each token carries the id of its login session (`sid`), and `authenticate` rejects it once that session is revoked or expired, so logout and the actions below end access at once instead of after 15 minutes.
+- **Session revocation:** logout, remote logout (`DELETE /auth/sessions/:id`), password reset and refresh-token reuse revoke sessions. An admin deactivating or deleting a user, changing their role or setting their password revokes all of that user's sessions. A user changing their own password stays signed in on the current device only.
 - **Refresh tokens:** 40 random bytes, stored only as a SHA-256 hash in the `sessions` collection, valid for 7 days, rotated on every `POST /auth/refresh`. Presenting an already-rotated token revokes the whole session and writes a `REFRESH_TOKEN_REUSE` audit entry. Logout revokes the session.
 - **Account lockout:** 5 consecutive wrong passwords or OTPs lock the account for 15 minutes. Login, refresh and OTP also refuse inactive users, unverified emails and suspended / archived / pending organisations.
 - **Email verification, password reset and invitations** use single-use random tokens (32 bytes) delivered by email. The links point at `FRONTEND_URL`.
@@ -84,7 +85,6 @@ Do not open a public issue. Contact the repository owner privately with steps to
 ## Known gaps
 
 - No per-tenant rate limits or CAPTCHA on public forms.
-- Access tokens stay valid for up to 15 minutes after logout or deactivation (no deny-list).
 - No Content-Security-Policy on the API (it serves JSON). The web app's CSP is up to the host (Vercel).
 - Uploaded photos are served without authentication to anyone who knows the (random, 128-bit) file name.
 - The demo seed's only production guard is `NODE_ENV=production`. Run with a production `MONGODB_URI` but without that variable, it would wipe the production data.

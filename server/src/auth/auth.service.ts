@@ -1,5 +1,5 @@
 import { UnauthorizedException, BadRequestException } from '../core/http-errors';
-import { Model } from 'mongoose';
+import { Model, isValidObjectId } from 'mongoose';
 import jwt from 'jsonwebtoken';
 import * as crypto from 'crypto';
 import * as bcrypt from 'bcryptjs';
@@ -324,7 +324,7 @@ export class AuthService {
       reason: 'User authenticated successfully'
     }).catch(err => console.error('Audit Log Error:', err));
 
-    return this.generateTokenResponse(user, refreshToken);
+    return this.generateTokenResponse(user, refreshToken, session._id.toString());
   }
 
   private async recordFailedAttempt(user: UserDocument) {
@@ -605,7 +605,7 @@ export class AuthService {
     session.expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await session.save();
 
-    return this.generateTokenResponse(user, newRefreshToken);
+    return this.generateTokenResponse(user, newRefreshToken, session._id.toString());
   }
 
   async logout(refreshToken: string) {
@@ -627,6 +627,16 @@ export class AuthService {
     }
 
     return { success: true };
+  }
+
+  // Whether the session an access token was issued for can still be used:
+  // not revoked (logout, password change, admin action) and not expired.
+  async isSessionActive(sessionId: string, userId: string): Promise<boolean> {
+    if (!isValidObjectId(sessionId)) return false;
+    const session = await this.sessionModel
+      .exists({ _id: sessionId, userId, revoked: false, expiresAt: { $gt: new Date() } })
+      .exec();
+    return session !== null;
   }
 
   async getActiveSessions(userId: string) {
@@ -654,9 +664,11 @@ export class AuthService {
     return { success: true };
   }
 
-  private async generateTokenResponse(user: UserDocument, refreshToken: string) {
+  private async generateTokenResponse(user: UserDocument, refreshToken: string, sessionId: string) {
     const payload = {
       sub: user._id.toString(),
+      // Lets authenticate() reject the token as soon as its session is revoked.
+      sid: sessionId,
       email: user.email,
       orgId: user.organizationId,
       role: user.role,

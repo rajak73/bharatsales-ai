@@ -14,7 +14,7 @@ There is no Swagger/OpenAPI endpoint. Request bodies are defined by the Zod sche
 ## Authentication
 
 - `POST /auth/login` with `{ email, password }` (or `{ email, otp }`) returns `{ access_token, refresh_token, user: { id, name, email, role, platformAdmin, organizationId } }`.
-- Send `Authorization: Bearer <access_token>` on every other request. Access tokens are HS256 JWTs that expire after 15 minutes. The payload carries `sub`, `orgId`, `role`, `platformAdmin`, `distributorId` and `territoryIds`.
+- Send `Authorization: Bearer <access_token>` on every other request. Access tokens are HS256 JWTs that expire after 15 minutes. The payload carries `sub`, `sid` (the login session), `orgId`, `role`, `platformAdmin`, `distributorId` and `territoryIds`. A token stops working as soon as its session is revoked (logout, password change, deactivation), and the API answers `401`. Clients then refresh or send the user to the login screen as for an expired token.
 - `POST /auth/refresh` with `{ refreshToken }` returns a new pair. Refresh tokens rotate on every use, and reusing an old one revokes the session.
 - The organisation always comes from the token. Any organisation id in a body or query is ignored.
 - Authorization is `requirePermission(Resource, Action)` from `packages/permissions`. See [PERMISSION_MATRIX.md](PERMISSION_MATRIX.md).
