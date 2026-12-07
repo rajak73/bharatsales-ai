@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import { RBAC, Action, Resource } from '@bharatsales/permissions';
 import { UnauthorizedException, ForbiddenException } from './http-errors';
@@ -40,6 +40,22 @@ export const authenticate: RequestHandler = (req, _res, next) => {
     next();
   }, next);
 };
+
+/**
+ * Whether the access token on an authenticated request can still be used.
+ * authenticate() checks once, when the request starts; a long-lived response
+ * (the live-map SSE stream) calls this again so it stops when the token
+ * expires or its session is revoked.
+ */
+export async function isAccessStillValid(req: Request): Promise<boolean> {
+  const user = (req as any).user;
+  if (!user) return false;
+  if (typeof user.exp === 'number' && Date.now() >= user.exp * 1000) return false;
+  if (!user.sid) return true;
+  const isSessionActive = req.app?.locals?.isSessionActive as SessionCheck | undefined;
+  if (!isSessionActive) return false;
+  return isSessionActive(String(user.sid), String(user.sub));
+}
 
 // Replaces PermissionsGuard + @RequirePermissions(resource, action).
 export function requirePermission(resource: Resource, action: Action): RequestHandler {

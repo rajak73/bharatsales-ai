@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { Resource, Action } from '@bharatsales/permissions';
-import { authenticate, requirePermission } from '../core/auth.middleware';
+import { authenticate, isAccessStillValid, requirePermission } from '../core/auth.middleware';
 import { audit } from '../core/audit.middleware';
 import { route, AuthedRequest } from '../core/http';
 import { Logger } from '../core/logger';
@@ -16,8 +16,10 @@ export function createLiveMapRouter(deps: {
   liveMapService: LiveMapService;
   auditService: AuditService;
   hierarchyService?: Pick<HierarchyService, 'getTeamUserIds'>;
+  /** Time between stream events; tests shorten it. */
+  streamIntervalMs?: number;
 }): Router {
-  const { liveMapService, auditService, hierarchyService } = deps;
+  const { liveMapService, auditService, hierarchyService, streamIntervalMs = STREAM_INTERVAL_MS } = deps;
   const router = Router();
   router.use(authenticate, audit(auditService, 'LiveMap'));
 
@@ -62,6 +64,20 @@ export function createLiveMapRouter(deps: {
       if (closed || inFlight) return;
       inFlight = true;
       try {
+        // authenticate() ran once, when the stream opened. End the stream when
+        // the token expires or its session is revoked (logout, password change,
+        // deactivation), and if the check itself fails. A reconnecting
+        // EventSource then gets a 401.
+        const stillValid = await isAccessStillValid(req).catch((err) => {
+          logger.error(`Live map stream session check failed: ${err?.message ?? err}`);
+          return false;
+        });
+        if (!stillValid) {
+          closed = true;
+          clearInterval(timer);
+          res.end();
+          return;
+        }
         const data = await liveMapService.getLiveReps(orgId, teamIds);
         if (!closed) {
           eventId += 1;
@@ -73,7 +89,7 @@ export function createLiveMapRouter(deps: {
       } finally {
         inFlight = false;
       }
-    }, STREAM_INTERVAL_MS);
+    }, streamIntervalMs);
 
     req.on('close', () => {
       closed = true;
