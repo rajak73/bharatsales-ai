@@ -12,7 +12,6 @@ const { MongoClient } = mongoose.mongo;
 export default async function globalSetup() {
   process.env.NODE_ENV = 'test';
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret';
-  process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-jwt-refresh-secret';
 
   if (process.env.MONGODB_URI) return;
 

@@ -3,11 +3,8 @@ import { getTokenStorage } from './token-storage';
 export * from './token-storage';
 declare var process: any;
 
-// Safely get the base URL depending on the bundler (Next.js, Vite, or Expo/Metro)
+// Safely get the base URL depending on the bundler (Expo/Metro or Vite)
 const getBaseUrl = () => {
-  if (typeof process !== 'undefined' && process.env && process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL;
-  }
   if (typeof process !== 'undefined' && process.env && process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
   }

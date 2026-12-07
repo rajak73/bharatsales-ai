@@ -34,8 +34,6 @@ services:
       # At least 32 characters, or the API refuses to start in production.
       - key: JWT_SECRET
         sync: false
-      - key: JWT_REFRESH_SECRET
-        sync: false
       # Comma-separated browser origins, e.g. https://your-site.vercel.app
       # Unset in production = every cross-origin browser request is denied.
       - key: CORS_ORIGINS
