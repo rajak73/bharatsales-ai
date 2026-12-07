@@ -9,6 +9,7 @@ import { HierarchyService } from '../hierarchy/hierarchy.service';
 import { AttendanceService } from '../attendance/attendance.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { asId } from '../core/query-safety';
+import { DeliveredLine, OrderLine, partialDeliveryValue } from './delivered-value';
 
 /**
  * Orders whose value counts toward credit exposure (BR-006): everything the
@@ -30,25 +31,8 @@ export const CREDIT_EXPOSURE_STATUSES: readonly Order['status'][] = [
 
 interface UnbilledPartialDelivery {
   grandTotal: number;
-  items?: { productId: string; quantity: number; total?: number }[];
-  deliveredItems?: { productId: string; deliveredQty: number }[];
-}
-
-/**
- * What the outlet owes for a Partial_Delivery: each line pro rata to the
- * quantity the dispatch recorded as delivered. Short and damaged quantities
- * go back through a return worth 0, so they are never billed. Without
- * delivery details the whole order counts.
- */
-function partialDeliveryValue(order: UnbilledPartialDelivery): number {
-  const delivered = order.deliveredItems;
-  if (!delivered?.length || !order.items?.length) return order.grandTotal || 0;
-  return order.items.reduce((sum, item, i) => {
-    // Dispatch writes one deliveredItems entry per order line, in order.
-    const line = delivered[i]?.productId === item.productId ? delivered[i] : delivered.find((d) => d.productId === item.productId);
-    const qty = line ? Math.min(line.deliveredQty, item.quantity) : item.quantity;
-    return sum + (item.quantity > 0 ? ((item.total || 0) * qty) / item.quantity : 0);
-  }, 0);
+  items?: OrderLine[];
+  deliveredItems?: DeliveredLine[];
 }
 
 export class OrdersService {
@@ -504,7 +488,7 @@ export class OrdersService {
       },
     ]);
     const delivered = result?.delivered[0]?.total ?? 0;
-    const partial = (result?.partial ?? []).reduce((sum, order) => sum + partialDeliveryValue(order), 0);
+    const partial = (result?.partial ?? []).reduce((sum, order) => sum + partialDeliveryValue(order.grandTotal, order.items, order.deliveredItems), 0);
     return parseFloat((delivered + partial).toFixed(2));
   }
 

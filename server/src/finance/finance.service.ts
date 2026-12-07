@@ -4,6 +4,12 @@ import { Model } from 'mongoose';
 import { Invoice, PaymentCollection, Outlet, Order } from '@bharatsales/shared-types';
 import type { HierarchyService } from '../hierarchy/hierarchy.service';
 import { asId } from '../core/query-safety';
+import { partialDeliveryValue } from '../orders/delivered-value';
+
+// Only delivered goods are billed. An invoice for an order that was still open
+// put its value in the outstanding balance while the credit check also counted
+// it as an open order.
+const INVOICEABLE_STATUSES = ['Delivered', 'Partial_Delivery'];
 
 export class FinanceService {
   private readonly logger = new Logger(FinanceService.name);
@@ -15,6 +21,8 @@ export class FinanceService {
     private orderModel: Model<Order>,
     // Needed to scope Sales Managers to their territories' outlets.
     private hierarchyService?: HierarchyService,
+    // Delivered quantities of a Partial_Delivery come from its dispatch.
+    private dispatchModel?: Model<any>,
   ) {}
 
   /**
@@ -45,7 +53,7 @@ export class FinanceService {
     return this.invoiceModel.find(query).sort({ createdAt: -1 }).exec();
   }
 
-  async generateInvoiceFromOrder(organizationId: string, orderId: string, session?: any, deliveredItems?: { productId: string, deliveredQty: number }[]): Promise<Invoice> {
+  async generateInvoiceFromOrder(organizationId: string, orderId: string, session?: any): Promise<Invoice> {
     const order = await this.orderModel.findOne({ _id: asId(orderId), organizationId }).session(session);
     if (!order) {
       throw new NotFoundException('Order not found');
@@ -56,21 +64,17 @@ export class FinanceService {
       throw new BadRequestException('Invoice already generated for this order');
     }
 
-    let invoiceTotal = order.totals.grandTotal;
+    if (!INVOICEABLE_STATUSES.includes(order.status)) {
+      throw new BadRequestException(`Only delivered orders can be invoiced; this order is ${order.status}`);
+    }
 
-    if (deliveredItems && deliveredItems.length > 0) {
-      invoiceTotal = 0;
-      for (const item of order.items) {
-        const delivered = deliveredItems.find(d => d.productId === item.productId);
-        if (delivered) {
-          const discountPerUnit = (item.discount || 0) / item.quantity;
-          const adjustedSubTotal = (item.unitPrice * delivered.deliveredQty) - (discountPerUnit * delivered.deliveredQty);
-          const adjustedCgst = adjustedSubTotal * (item.gstPercentage / 2) / 100;
-          const adjustedSgst = adjustedCgst;
-          const adjustedTotal = adjustedSubTotal + adjustedCgst + adjustedSgst;
-          invoiceTotal += adjustedTotal;
-        }
-      }
+    let invoiceTotal = order.totals.grandTotal;
+    if (order.status === 'Partial_Delivery') {
+      // Bill only what was delivered.
+      const dispatch = await this.dispatchModel
+        ?.findOne({ organizationId, orderId: String(order._id), 'deliveredItems.0': { $exists: true } })
+        .session(session);
+      invoiceTotal = partialDeliveryValue(order.totals.grandTotal, order.items, dispatch?.deliveredItems);
     }
 
     const dueDate = new Date();

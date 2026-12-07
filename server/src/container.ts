@@ -60,7 +60,7 @@ export function buildContainer(conn: Connection, opts: ContainerOptions = {}) {
   const hierarchyService = new HierarchyService(m.HierarchyNode, m.User);
   const approvalsService = new ApprovalsService(m.Approval, m.ApprovalRule);
   const inventoryService = new InventoryService(m.Inventory, m.Product);
-  const financeService = new FinanceService(m.Invoice, m.Collection, m.Outlet, m.Order, hierarchyService);
+  const financeService = new FinanceService(m.Invoice, m.Collection, m.Outlet, m.Order, hierarchyService, m.Dispatch);
 
   // Identity / tenant
   const authService = new AuthService(
