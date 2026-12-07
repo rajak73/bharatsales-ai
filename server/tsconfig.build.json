@@ -1,4 +1,6 @@
 {
   "extends": "./tsconfig.json",
+  // Jest globals are for the specs only; production code must not use them.
+  "compilerOptions": { "types": ["node"] },
   "exclude": ["node_modules", "dist", "src/**/*.spec.ts", "src/test"]
 }
