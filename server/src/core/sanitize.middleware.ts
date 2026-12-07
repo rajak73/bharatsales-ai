@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { setRequestQuery } from './request-query';
 
 // Blocks MongoDB operator injection: any object key that starts with `$` or
 // contains `.` is removed from req.body / req.query / req.params before a
@@ -37,7 +38,8 @@ function strip(value: any, depth = 0): any {
 
 export const sanitizeInput: RequestHandler = (req, _res, next) => {
   if (req.body) strip(req.body);
-  if (req.query) strip(req.query);
+  // Express 5 parses req.query again on every read, so keep the cleaned copy.
+  if (req.query) setRequestQuery(req, strip(req.query));
   if (req.params) strip(req.params);
   next();
 };

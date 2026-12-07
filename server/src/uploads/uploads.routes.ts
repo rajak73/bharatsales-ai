@@ -45,7 +45,7 @@ export function createUploadsRouter(deps: {
   // ---- Public reads: GET/HEAD /uploads/:filename --------------------------
   // No auth header needed so <img>/<Image> can load them (the shipped APK
   // relies on this); the 128-bit random filename is the capability.
-  const serveStored: RequestHandler = async (req, res, next) => {
+  const serveStored: RequestHandler<{ filename: string }> = async (req, res, next) => {
     const filename = req.params.filename;
     if (!STORED_FILENAME_RE.test(filename) || !storageProvider.open) return next();
     try {
