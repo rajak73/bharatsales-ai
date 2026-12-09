@@ -132,6 +132,10 @@ Two tenant settings (Settings page) send a new order to Pending_Approval:
 A blank setting turns its rule off. The approval request lists every reason
 the order needs approval, alongside BR-022 minimum price and MOQ exceptions.
 
+The settings are stored on the tenant. The onboarding wizard's company and
+policy steps write them there too, so values chosen during onboarding apply
+at once, and the Settings page shows a setting that was never saved as blank.
+
 An order waiting for approval has not had its BR-006 credit check yet. When a
 manager approves it, from Approvals or on the order itself, the check runs: an
 order over a credit limit goes to Hold_Credit instead.

@@ -56,8 +56,10 @@ export default function SettingsPage() {
     workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     shiftStart: '09:00',
     shiftEnd: '18:00',
-    orderApprovalThreshold: '50000',
-    discountAuthority: '10',
+    // Blank until loaded: an organization that never set these has no
+    // approval threshold or discount limit, so none is shown (BR-026).
+    orderApprovalThreshold: '',
+    discountAuthority: '',
   });
   const [saving, setSaving] = useState(false);
   const [settingsLoadError, setSettingsLoadError] = useState('');
@@ -206,7 +208,10 @@ export default function SettingsPage() {
       </Card>
     );
 
-  const threshold = Number(settings.orderApprovalThreshold);
+  const thresholdText = String(settings.orderApprovalThreshold ?? '').trim();
+  const threshold = Number(thresholdText);
+  const discountText = String(settings.discountAuthority ?? '').trim();
+  const discountLimit = Number(discountText);
 
   return (
     <PageSection>
@@ -349,12 +354,12 @@ export default function SettingsPage() {
                 inputMode="decimal"
                 min={0}
                 leftIcon={<IndianRupee />}
-                value={settings.orderApprovalThreshold}
+                value={settings.orderApprovalThreshold ?? ''}
                 onChange={(e) => set('orderApprovalThreshold', e.target.value)}
                 helperText={
-                  Number.isFinite(threshold) && settings.orderApprovalThreshold !== ''
+                  thresholdText !== '' && Number.isFinite(threshold) && threshold >= 0
                     ? `Orders above ${formatINR(threshold)} need approval`
-                    : 'Orders above this amount need approval'
+                    : 'Not set: an order never needs approval for its value'
                 }
               />
               <Input
@@ -364,19 +369,21 @@ export default function SettingsPage() {
                 min={0}
                 max={100}
                 leftIcon={<Percent />}
-                value={settings.discountAuthority}
+                value={settings.discountAuthority ?? ''}
                 onChange={(e) => set('discountAuthority', e.target.value)}
-                helperText="Maximum discount a rep can give without approval"
+                helperText={
+                  discountText !== '' && Number.isFinite(discountLimit) && discountLimit >= 0
+                    ? `A rep can give up to ${discountLimit}% on top of a scheme without approval`
+                    : 'Not set: a discount never needs approval'
+                }
               />
             </div>
             <Alert tone="info" title="An order also needs approval when">
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                <li>the discount is above the rep’s authority</li>
-                <li>the outlet’s credit limit is exceeded</li>
-                <li>the outlet has overdue payments</li>
-                <li>a price is below the minimum price</li>
-                <li>the order is above the threshold</li>
+                <li>a price, after its discount, is below the product’s base price</li>
+                <li>a quantity is below the product’s minimum order quantity</li>
               </ul>
+              <p className="mt-2">An order that takes the outlet over its credit limit goes on credit hold.</p>
             </Alert>
           </div>,
         )}
