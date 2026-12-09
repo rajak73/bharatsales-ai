@@ -6,15 +6,34 @@ import { audit } from '../core/audit.middleware';
 import { route, validateBody } from '../core/http';
 import type { OnboardingService } from './onboarding.service';
 import type { AuditService } from '../audit/audit.service';
+import { tenantSettingsFields as tenant } from '../settings/settings.routes';
 
 // The OnboardingState step fields. organizationId / isComplete can never be
-// set from the body; other keys (the web wizard's flat form fields, which the
-// schema never persisted) are stripped.
+// set from the body; other top-level keys are stripped.
 const section = z.record(z.string(), z.any()).optional();
+// OnboardingService copies these company and policy values to the tenant, so
+// they are checked like PUT /settings. A blank legal name is allowed: it keeps
+// the name given at signup. Other keys (e.g. tradeName) stay on the state.
+const company = z.looseObject({
+  name: z.string().optional(),
+  gstNumber: tenant.gstNumber,
+  industry: tenant.industry,
+  timezone: tenant.timezone,
+  fiscalYearStart: tenant.fiscalYearStart,
+}).optional();
+const policies = z.looseObject({
+  geofenceRadius: tenant.geofenceRadius,
+  gpsAccuracy: tenant.gpsAccuracy,
+  workingDays: tenant.workingDays,
+  shiftStart: tenant.shiftStart,
+  shiftEnd: tenant.shiftEnd,
+  orderApprovalThreshold: tenant.orderApprovalThreshold,
+  discountAuthority: tenant.discountAuthority,
+}).optional();
 const saveStepSchema = z.object({
   currentStep: z.coerce.number().int().min(1).optional(),
-  company: section,
-  policies: section,
+  company,
+  policies,
   hierarchy: section,
   users: section,
   products: section,

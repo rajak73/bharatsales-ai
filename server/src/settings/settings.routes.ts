@@ -15,7 +15,8 @@ const strOrNum = z.union([z.string(), z.number()]).nullable().optional();
 // subscriptionStorageUsed, billingHistory, organizationId, _id — are stripped
 // (the web settings page sends the whole tenant document back, so stripping
 // rather than rejecting keeps it working). SettingsService whitelists again.
-const updateSettingsSchema = z.object({
+// The onboarding wizard saves the same fields, so it validates them with these.
+export const tenantSettingsFields = {
   name: z.string().min(1).optional(),
   timezone: str,
   currency: str,
@@ -35,7 +36,8 @@ const updateSettingsSchema = z.object({
   orderApprovalThreshold: strOrNum,
   discountAuthority: strOrNum,
   fiscalYearStart: str,
-});
+};
+const updateSettingsSchema = z.object(tenantSettingsFields);
 
 export function createSettingsRouter(deps: { settingsService: SettingsService; auditService: AuditService }): Router {
   const { settingsService, auditService } = deps;

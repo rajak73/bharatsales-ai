@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { OnboardingService } from '@bharatsales/api-client';
+import { useEffect, useState, type ReactNode } from 'react';
+import { OnboardingService, SettingsService } from '@bharatsales/api-client';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -38,6 +38,57 @@ import {
 } from '@bharatsales/ui';
 import { BrandLogo } from '../_public/brand';
 
+const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+type FormData = {
+  companyName: string;
+  tradeName: string;
+  gstin: string;
+  industry: string;
+  timezone: string;
+  fiscalYearStart: string;
+  geofenceRadius: string;
+  gpsAccuracy: string;
+  workingDays: string[];
+  shiftStart: string;
+  shiftEnd: string;
+  orderApprovalThreshold: string;
+  discountAuthority: string;
+};
+
+/**
+ * What "Save & continue" sends for a step. The company and policy values are
+ * the organisation's settings: the server writes them to the tenant, where
+ * the Settings page and order approval read them.
+ */
+function stepPayload(step: number, f: FormData) {
+  const payload: Record<string, unknown> = { currentStep: Math.min(8, step + 1) };
+  if (step === 1 || step === 2) {
+    payload.company = {
+      name: f.companyName.trim(),
+      tradeName: f.tradeName,
+      gstNumber: f.gstin.trim().toUpperCase(),
+      industry: f.industry,
+      timezone: f.timezone,
+      fiscalYearStart: f.fiscalYearStart,
+    };
+  }
+  if (step === 3) {
+    payload.policies = {
+      geofenceRadius: f.geofenceRadius,
+      gpsAccuracy: f.gpsAccuracy,
+      workingDays: f.workingDays,
+      shiftStart: f.shiftStart,
+      shiftEnd: f.shiftEnd,
+      orderApprovalThreshold: f.orderApprovalThreshold.trim(),
+      discountAuthority: f.discountAuthority.trim(),
+    };
+  }
+  return payload;
+}
+
+const text = (value: unknown, fallback: string) => (value === undefined || value === null ? fallback : String(value));
+
 const STEP_ICONS: Record<number, ReactNode> = {
   1: <Building2 />,
   2: <Receipt />,
@@ -55,7 +106,37 @@ export default function OnboardingPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [successMessage, setSuccessMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({ companyName: '', tradeName: '', gstin: '', industry: 'FMCG', timezone: 'Asia/Kolkata', fiscalYearStart: '04-01', geofenceRadius: '5', gpsAccuracy: '10', workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], shiftStart: '09:00', shiftEnd: '18:00', orderApprovalThreshold: '50000', discountAuthority: '10' });
+  const [formData, setFormData] = useState<FormData>({ companyName: '', tradeName: '', gstin: '', industry: 'FMCG', timezone: 'Asia/Kolkata', fiscalYearStart: '04-01', geofenceRadius: '5', gpsAccuracy: '10', workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], shiftStart: '09:00', shiftEnd: '18:00', orderApprovalThreshold: '50000', discountAuthority: '10' });
+
+  // Start from what is already saved (the name given at signup, or an
+  // earlier visit to the wizard), so saving a step never blanks it out.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([SettingsService.getSettings(), OnboardingService.getState()])
+      .then(([org, state]) => {
+        if (cancelled || !org) return;
+        setFormData((prev) => ({
+          ...prev,
+          companyName: text(org.name, prev.companyName),
+          tradeName: text(state?.company?.tradeName, prev.tradeName),
+          gstin: text(org.gstNumber, prev.gstin),
+          industry: text(org.industry, prev.industry),
+          timezone: text(org.timezone, prev.timezone),
+          fiscalYearStart: text(org.fiscalYearStart, prev.fiscalYearStart),
+          geofenceRadius: text(org.geofenceRadius, prev.geofenceRadius),
+          gpsAccuracy: text(org.gpsAccuracy, prev.gpsAccuracy),
+          workingDays: Array.isArray(org.workingDays) ? org.workingDays : prev.workingDays,
+          shiftStart: text(org.shiftStart, prev.shiftStart),
+          shiftEnd: text(org.shiftEnd, prev.shiftEnd),
+          orderApprovalThreshold: text(org.orderApprovalThreshold, prev.orderApprovalThreshold),
+          discountAuthority: text(org.discountAuthority, prev.discountAuthority),
+        }));
+      })
+      .catch((error) => console.error('Failed to load saved organisation details', error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const steps = [{ id: 1, name: 'Company' }, { id: 2, name: 'Fiscal & tax' }, { id: 3, name: 'Policies' }, { id: 4, name: 'Hierarchy' }, { id: 5, name: 'Users' }, { id: 6, name: 'Products' }, { id: 7, name: 'Channels' }, { id: 8, name: 'Go live' }];
 
@@ -76,7 +157,7 @@ export default function OnboardingPage() {
   const handleNextStep = async () => {
     setSaving(true);
     try {
-      await OnboardingService.saveStep(currentStep, formData);
+      await OnboardingService.saveStep(currentStep, stepPayload(currentStep, formData));
       setCurrentStep(Math.min(8, currentStep + 1));
     } catch (error) {
       const err = error as any;
@@ -213,26 +294,28 @@ export default function OnboardingPage() {
                   <fieldset className="sm:col-span-2">
                     <legend className="mb-1.5 text-sm font-medium text-gray-800">Working days</legend>
                     <div className="flex flex-wrap gap-2">
-                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => {
+                        {WEEK_DAYS.map((day) => {
                           const on = formData.workingDays.includes(day);
                           return (
                             <button
                               key={day}
                               type="button"
                               aria-pressed={on}
+                              aria-label={day}
                               onClick={() => handleWorkingDayToggle(day)}
                               className={cn(
                                 'min-h-[44px] min-w-[3.25rem] rounded-lg border px-3 text-sm font-medium transition-colors sm:min-h-[36px]',
                                 on ? 'border-primary-200 bg-primary-50 text-primary-700' : 'border-border bg-white text-foreground-muted hover:bg-gray-50',
                               )}
                             >
-                              {day}
+                              {day.substring(0, 3)}
                             </button>
                           );
                         })}
                     </div>
                   </fieldset>
                   <Input label="Shift start" type="time" value={formData.shiftStart} onChange={(e) => setFormData({ ...formData, shiftStart: e.target.value })} />
+                  <Input label="Shift end" type="time" value={formData.shiftEnd} onChange={(e) => setFormData({ ...formData, shiftEnd: e.target.value })} />
                 </CardBody>
               </Card>
               <Card>
@@ -250,11 +333,19 @@ export default function OnboardingPage() {
                     type="number"
                     inputMode="decimal"
                     leftIcon={<span className="text-sm font-medium">₹</span>}
-                    helperText="Orders above this amount need manager approval"
+                    helperText="Orders above this amount need manager approval. Leave blank for no limit."
                     value={formData.orderApprovalThreshold}
                     onChange={(e) => setFormData({ ...formData, orderApprovalThreshold: e.target.value })}
                   />
-                  <Input label="Discount authority" type="number" inputMode="decimal" rightElement="%" value={formData.discountAuthority} onChange={(e) => setFormData({ ...formData, discountAuthority: e.target.value })} />
+                  <Input
+                    label="Discount authority"
+                    type="number"
+                    inputMode="decimal"
+                    rightElement="%"
+                    helperText="Discounts above this, on top of any scheme, need manager approval. Leave blank for no limit."
+                    value={formData.discountAuthority}
+                    onChange={(e) => setFormData({ ...formData, discountAuthority: e.target.value })}
+                  />
                 </CardBody>
               </Card>
             </StepSection>
