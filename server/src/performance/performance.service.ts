@@ -3,6 +3,7 @@ import { SalesTarget, PaymentCollection, Visit } from '@bharatsales/shared-types
 import { Order } from '../schemas/order.schema';
 import { HierarchyService } from '../hierarchy/hierarchy.service';
 import { TargetsService } from '../targets/targets.service';
+import { istDayRange } from '../core/business-day';
 
 export class PerformanceService {
   constructor(
@@ -20,10 +21,7 @@ export class PerformanceService {
   }
 
   async generateDSR(organizationId: string, userId: string, date: string) {
-    const startOfDay = new Date(date);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(date);
-    endOfDay.setHours(23, 59, 59, 999);
+    const { start: startOfDay, end: endOfDay } = istDayRange(date);
 
     const dateFilter = {
       organizationId,
@@ -69,10 +67,7 @@ export class PerformanceService {
   // Team rollup for a Sales Manager (or org-wide for an Organization Admin):
   // same shape as generateDSR() plus a per-rep breakdown (BRD Phase 9).
   async generateTeamDSR(organizationId: string, managerId: string, date: string, role?: string) {
-    const startOfDay = new Date(date);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(date);
-    endOfDay.setHours(23, 59, 59, 999);
+    const { start: startOfDay, end: endOfDay } = istDayRange(date);
 
     const teamUserIds = await this.resolveTeamUserIds(organizationId, managerId, role);
     if (teamUserIds.length === 0) {
