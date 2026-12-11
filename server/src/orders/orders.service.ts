@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException } from '../core/http-errors';
 import { Logger } from '../core/logger';
+import { randomBytes } from 'crypto';
 import { Model, Connection, isValidObjectId } from 'mongoose';
 import { RBAC, Action, Resource, Role } from '@bharatsales/permissions';
 import { Order, Outlet, Scheme, Distributor, Product } from '@bharatsales/shared-types';
@@ -33,6 +34,26 @@ interface UnbilledPartialDelivery {
   grandTotal: number;
   items?: OrderLine[];
   deliveredItems?: DeliveredLine[];
+}
+
+/**
+ * A new order number. The time part keeps numbers roughly sortable; the
+ * random part keeps two orders created in the same millisecond (offline sync
+ * pushes a whole batch at once) from colliding on the unique
+ * { organizationId, orderNumber } index.
+ */
+export function generateOrderNumber(now: number = Date.now()): string {
+  return `ORD-${now}-${randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+/**
+ * Minimum remaining shelf life (in days) a batch needs before it may be
+ * reserved for an order: 20% of the product's shelf life. Shared by the
+ * submit-time stock check and the reservation made at approval so both
+ * judge the same batches.
+ */
+export function minShelfLifeDaysFor(product: { shelfLifeDays?: number } | null | undefined): number {
+  return product?.shelfLifeDays ? Math.floor(product.shelfLifeDays * 0.2) : 0;
 }
 
 /** Why a new order has to wait for a manager's approval. */
@@ -338,7 +359,15 @@ export class OrdersService {
         // BR-016: If exposure is fine, check stock availability.
         let hasInsufficientStock = false;
         for (const item of items) {
-          const isStockAvailable = await this.inventoryService.checkStockAvailable(organizationId, item.productId, item.quantity);
+          // Same batch eligibility as reserveStock() at approval, including
+          // the minimum shelf life, so an order is not shown as Submitted
+          // only to land on Hold_Stock when it is approved.
+          const isStockAvailable = await this.inventoryService.checkStockAvailable(
+            organizationId,
+            item.productId,
+            item.quantity,
+            minShelfLifeDaysFor(productMap.get(item.productId) as any),
+          );
           if (!isStockAvailable) {
             hasInsufficientStock = true;
             break;
@@ -354,10 +383,13 @@ export class OrdersService {
     // Never trust client-supplied workflow/audit fields.
     delete (orderData as any).statusHistory;
     delete (orderData as any).createdByUserId;
+    // The server numbers orders. Client-made numbers (the apps used a random
+    // 5-digit suffix) collide on the unique index and fail the whole order.
+    delete (orderData as any).orderNumber;
 
     const newOrder = new this.orderModel({
       ...orderData,
-      orderNumber: orderData.orderNumber || `ORD-${Date.now()}`,
+      orderNumber: generateOrderNumber(),
       createdByUserId: userId,
       items,
       totals,
@@ -380,7 +412,7 @@ export class OrdersService {
           amount: totals.grandTotal,
           priority: 'High',
           requestedBy: userId
-        });
+        }, session);
       }
 
       await session.commitTransaction();
@@ -647,7 +679,7 @@ export class OrdersService {
       for (const item of order.items || []) {
         try {
           const product = await this.productModel.findOne({ _id: item.productId, organizationId }).session(session);
-          const minShelfLife = product?.shelfLifeDays ? Math.floor(product.shelfLifeDays * 0.2) : 0; // Require at least 20% shelf life remaining
+          const minShelfLife = minShelfLifeDaysFor(product as any); // Require at least 20% shelf life remaining
 
           const itemManualAllocations = manualAllocations ? manualAllocations[item.productId] : undefined;
           const allocations = await this.inventoryService.reserveStock(
