@@ -45,3 +45,34 @@ describe('ApprovalsService update sanitising', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 });
+
+describe('ApprovalsService.createApproval', () => {
+  function approvalModel() {
+    const saves: any[] = [];
+    const model: any = function (this: any, data: any) {
+      Object.assign(this, data);
+      this.save = jest.fn().mockImplementation(async (...args: any[]) => {
+        saves.push(args);
+        return this;
+      });
+    };
+    return { model, saves };
+  }
+
+  it('saves inside the caller session when one is given', async () => {
+    const { model, saves } = approvalModel();
+    const service = new ApprovalsService(model, {} as any);
+    const session = { id: 'txn' } as any;
+    await service.createApproval('org1', { order: 'ORD-1' }, session);
+    expect(saves[0]).toEqual([{ session }]);
+  });
+
+  it('saves on its own without a session', async () => {
+    const { model, saves } = approvalModel();
+    const service = new ApprovalsService(model, {} as any);
+    const approval: any = await service.createApproval('org1', { order: 'ORD-1' });
+    expect(saves[0]).toEqual([]);
+    expect(approval.status).toBe('Pending');
+    expect(approval.organizationId).toBe('org1');
+  });
+});

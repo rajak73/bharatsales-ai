@@ -193,7 +193,13 @@ async function bootstrap() {
 
   // 8. Attendance — one Active session per rep for today.
   for (const rep of reps) {
-    const existing = await AttendanceModel.findOne({ organizationId, user: rep._id, startTime: { $gte: todayStart } });
+    // A rep can hold only one open session (unique index), so an open one
+    // from an earlier day counts too.
+    const existing = await AttendanceModel.findOne({
+      organizationId,
+      user: rep._id,
+      $or: [{ startTime: { $gte: todayStart } }, { status: { $in: ['Active', 'On_Break'] } }],
+    });
     if (!existing) {
       await AttendanceModel.create({
         organizationId, user: rep._id, startTime: new Date(new Date().setHours(9, 15, 0, 0)),

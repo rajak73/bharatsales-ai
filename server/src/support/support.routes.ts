@@ -18,7 +18,8 @@ export function createSupportRouter(deps: { supportService: SupportService }): R
   router.post('/tickets', validateBody(createTicketSchema),
     route((req) => supportService.create(req.user.orgId, req.user.sub, req.body)));
 
-  router.get('/tickets', route((req) => supportService.findAllForOrg(req.user.orgId)));
+  // Admins see the org's tickets; everyone else only their own.
+  router.get('/tickets', route((req) => supportService.findVisibleTo(req.user.orgId, req.user)));
 
   return router;
 }

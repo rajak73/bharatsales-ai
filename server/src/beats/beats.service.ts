@@ -6,6 +6,7 @@ import { HierarchyService } from '../hierarchy/hierarchy.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { calculateDistanceMeters } from '../common/geo.util';
 import { toSafeUpdate } from '../core/query-safety';
+import { istDayRange, istDayRangeDaysAgo } from '../core/business-day';
 
 export class BeatsService {
   private readonly logger = new Logger(BeatsService.name);
@@ -22,10 +23,7 @@ export class BeatsService {
   ) {}
 
   async getTodayBeat(userId: string, organizationId: string) {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
+    const { start: todayStart, end: todayEnd } = istDayRange();
 
     const schedule = await this.beatScheduleModel.findOne({
       user: userId,
@@ -274,10 +272,7 @@ export class BeatsService {
     // ?userId= arrives from req.query, so it could be an array/object; the
     // filters below must only ever see a plain string id.
     const userId = String(rawUserId);
-    const dayStart = date ? new Date(date) : new Date();
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setHours(23, 59, 59, 999);
+    const { start: dayStart, end: dayEnd } = istDayRange(date || undefined);
 
     const routeAnalytics = await this.computeRouteAnalytics(organizationId, userId, dayStart, dayEnd);
 
@@ -338,11 +333,8 @@ export class BeatsService {
   // Notifies reps who left outlets un-visited on a completed beat day (BRD "missed outlet").
   async notifyMissedOutlets() {
     this.logger.log('Running missed-outlet notification cron...');
-    const dayStart = new Date();
-    dayStart.setDate(dayStart.getDate() - 1);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setHours(23, 59, 59, 999);
+    // Yesterday in IST.
+    const { start: dayStart, end: dayEnd } = istDayRangeDaysAgo(1);
 
     const schedules = await this.beatScheduleModel.find({
       date: { $gte: dayStart, $lte: dayEnd }

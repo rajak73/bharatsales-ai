@@ -1,5 +1,5 @@
 import { NotFoundException } from '../core/http-errors';
-import { Model } from 'mongoose';
+import { ClientSession, Model } from 'mongoose';
 import { Approval } from '../schemas/approval.schema';
 import { ApprovalRule } from '../schemas/approval-rule.schema';
 import { Approval as SharedApproval, ApprovalRule as SharedRule } from '@bharatsales/shared-types';
@@ -68,14 +68,16 @@ export class ApprovalsService {
 
   // --- Approvals CRUD ---
 
-  async createApproval(organizationId: string, data: any): Promise<Approval> {
+  // Pass the caller's session when the approval belongs to a larger write
+  // (order creation), so an aborted transaction leaves no orphan request.
+  async createApproval(organizationId: string, data: any, session?: ClientSession): Promise<Approval> {
     const approval = new this.approvalModel({
       ...data,
       organizationId,
       date: new Date().toISOString(),
       status: 'Pending'
     });
-    return approval.save();
+    return session ? approval.save({ session }) : approval.save();
   }
 
   // Set by the container once OrdersService exists (OrdersService itself
