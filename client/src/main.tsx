@@ -5,9 +5,11 @@ import { UIProvider } from '@bharatsales/ui';
 import App from './App';
 import { RouterLink } from './components/common/RouterLink';
 import { installIdNormalizer } from './lib/normalizeIds';
+import { loadAnalytics } from './lib/seo';
 import './styles.css';
 
 installIdNormalizer();
+loadAnalytics();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
