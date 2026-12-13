@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calculator, Clock, MapPin, Route, Users } from 'lucide-react';
+import { ArrowRight, Calculator, Clock, Copy, MapPin, MessageCircle, Route, Users } from 'lucide-react';
 import { Input, buttonClassName } from '@bharatsales/ui';
 import { DEFAULT_BEAT_INPUT, invalidField, planBeats, type BeatPlanInput } from '../../../lib/beatPlanner';
 import { absoluteUrl } from '../../../lib/seo';
@@ -24,6 +24,32 @@ const ERRORS: Record<keyof BeatPlanInput, string> = {
   hoursPerDay: 'Enter between 1 and 16 hours.',
   workingDays: 'Enter between 1 and 31 days.',
 };
+
+/** WhatsApp and copy-link buttons for the result, so a manager can send the plan to their team or boss. */
+function SharePlan({ text, url }: { text: string; url: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonClassName({ variant: 'outline', size: 'sm', className: 'gap-1.5' })}
+      >
+        <MessageCircle aria-hidden="true" /> Share on WhatsApp
+      </a>
+      <button
+        type="button"
+        className={buttonClassName({ variant: 'ghost', size: 'sm', className: 'gap-1.5' })}
+        onClick={() => {
+          navigator.clipboard?.writeText(url).then(() => setCopied(true), () => setCopied(false));
+        }}
+      >
+        <Copy aria-hidden="true" /> {copied ? 'Link copied' : 'Copy link'}
+      </button>
+    </div>
+  );
+}
 
 function Result({ icon, label, value, note }: { icon: ReactNode; label: string; value: ReactNode; note: string }) {
   return (
@@ -105,6 +131,12 @@ export default function BeatPlannerPage() {
                 <Result icon={<Route />} label="Beats needed" value={plan.beats} note={`Each beat is one day's route of about ${plan.outletsPerBeat} outlets.`} />
                 <Result icon={<Users />} label="Reps needed" value={plan.repsNeeded} note={`${plan.repDaysPerMonth} rep-days a month across ${Math.floor(input.workingDays)} working days.`} />
                 <Result icon={<Calculator />} label="Outlet visits per month" value={plan.visitsPerMonthTotal.toLocaleString('en-IN')} note="The whole team, at the visit frequency above." />
+                <div className="sm:col-span-2">
+                  <SharePlan
+                    text={`Beat plan for ${Math.ceil(input.outlets)} outlets: ${plan.outletsPerDay} outlets per rep per day, ${plan.beats} beats, ${plan.repsNeeded} reps needed. Free calculator:`}
+                    url={absoluteUrl('/tools/beat-planner')}
+                  />
+                </div>
               </div>
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-dashed border-border-strong bg-background p-4 text-sm text-foreground-muted">

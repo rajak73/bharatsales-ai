@@ -31,6 +31,7 @@ describe('App routes', () => {
     );
     await waitFor(() => expect(document.title).toBe('Beat Planning Calculator | BharatSales AI'));
     expect(await findByText('Beats needed')).toBeTruthy();
+    expect(await findByText('Share on WhatsApp')).toBeTruthy();
   });
 
   it('renders a guide page', async () => {
