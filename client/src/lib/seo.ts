@@ -99,6 +99,7 @@ export function loadAnalytics() {
   w.dataLayer = w.dataLayer || [];
   w.gtag = function gtag() {
     // gtag.js expects the arguments object itself, not an array copy.
+    // eslint-disable-next-line prefer-rest-params
     w.dataLayer.push(arguments);
   };
   w.gtag('js', new Date());
