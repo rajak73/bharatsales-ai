@@ -6,7 +6,7 @@ import { BrandLogo } from './brand';
 
 /*
  * Shared chrome for the public marketing pages (/, /features, /industries,
- * /pricing, /contact, /terms, /privacy): sticky top nav, footer, CTA band,
+ * /pricing, /contact, /terms, /privacy, /guides, /tools): sticky top nav, footer, CTA band,
  * floating WhatsApp button, screenshot frames and section helpers. Local to
  * the public pages; the dashboard has its own layout.
  */
@@ -131,6 +131,8 @@ const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
       { to: '/industries', label: 'Industries' },
       { to: '/pricing', label: 'Pricing' },
       { href: ANDROID_APK_URL, label: 'Android app' },
+      { to: '/tools/beat-planner', label: 'Beat planning calculator' },
+      { to: '/guides', label: 'Guides' },
     ],
   },
   {

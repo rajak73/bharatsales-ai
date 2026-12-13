@@ -27,6 +27,16 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
     'Simple monthly plans per organisation in rupees, with GST-ready invoicing. Compare BharatSales AI plans and start free.',
   '/contact': 'Talk to the BharatSales AI team about a demo, pricing or moving your field sales team over.',
   '/signup': 'Create a BharatSales AI account for your distribution business.',
+  '/tools/beat-planner':
+    'Free beat planning calculator: find outlets per rep per day, the number of beats and the reps your territory needs. No sign-up.',
+  '/guides':
+    'Practical field sales guides for Indian distributors: beat planning, daily sales report format and collecting outstanding payments.',
+  '/guides/beat-planning':
+    'A step-by-step way to group outlets into daily beats, set visit frequency and work out how many reps a territory needs, with a free calculator.',
+  '/guides/daily-sales-report-format':
+    'What a daily sales report should contain, a simple DSR format you can copy, and how to get reps to fill it in every day without chasing them.',
+  '/guides/distributor-collections':
+    'Practical steps for distributors and field teams to reduce outlet dues: credit limits, visible outstanding at each visit, receipts on the spot and a weekly review.',
 };
 
 /** Routes that should stay out of search results (sign-in flows and the app itself). */

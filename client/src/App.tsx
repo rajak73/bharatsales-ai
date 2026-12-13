@@ -28,6 +28,11 @@ const SignupPage = lazy(() => import('./pages/signup/page'));
 const TermsPage = lazy(() => import('./pages/terms/page'));
 const VerifyEmailPage = lazy(() => import('./pages/verify-email/page'));
 const NotFoundPage = lazy(() => import('./pages/not-found/page'));
+const BeatPlannerPage = lazy(() => import('./pages/tools/beat-planner/page'));
+const GuidesPage = lazy(() => import('./pages/guides/page'));
+const BeatPlanningGuide = lazy(() => import('./pages/guides/beat-planning/page'));
+const DsrFormatGuide = lazy(() => import('./pages/guides/daily-sales-report-format/page'));
+const CollectionsGuide = lazy(() => import('./pages/guides/distributor-collections/page'));
 
 // Dashboard (layout routes + pages)
 const DashboardLayout = lazy(() => import('./pages/dashboard/layout'));
@@ -148,6 +153,10 @@ export default function App() {
           <Route path="/features" element={publicPage(FeaturesPage, 'Features')} />
           <Route path="/force-password-reset" element={publicPage(ForcePasswordResetPage, 'Reset Password')} />
           <Route path="/forgot-password" element={publicPage(ForgotPasswordPage, 'Forgot Password')} />
+          <Route path="/guides" element={publicPage(GuidesPage, 'Field Sales Guides')} />
+          <Route path="/guides/beat-planning" element={publicPage(BeatPlanningGuide, 'How to Plan Sales Beats')} />
+          <Route path="/guides/daily-sales-report-format" element={publicPage(DsrFormatGuide, 'Daily Sales Report (DSR) Format')} />
+          <Route path="/guides/distributor-collections" element={publicPage(CollectionsGuide, 'Collect Distributor Payments Faster')} />
           <Route path="/industries" element={publicPage(IndustriesPage, 'Industries')} />
           <Route path="/invite" element={publicPage(InvitePage, 'Accept Invite')} />
           <Route path="/login" element={publicPage(LoginPage, 'Sign In')} />
@@ -157,6 +166,7 @@ export default function App() {
           <Route path="/reset-password" element={publicPage(ResetPasswordPage, 'Reset Password')} />
           <Route path="/signup" element={publicPage(SignupPage, 'Sign Up')} />
           <Route path="/terms" element={publicPage(TermsPage, 'Terms of Service')} />
+          <Route path="/tools/beat-planner" element={publicPage(BeatPlannerPage, 'Beat Planning Calculator')} />
           <Route path="/verify-email" element={publicPage(VerifyEmailPage, 'Verify Email')} />
 
           {/* Dashboard layout: decodes the session once, provides useCurrentUser(),
