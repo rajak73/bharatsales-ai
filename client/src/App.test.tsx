@@ -23,6 +23,25 @@ describe('App routes', () => {
     await waitFor(() => expect(document.title).toBe('Page Not Found | BharatSales AI'));
   });
 
+  it('renders the free beat planner with a worked example', async () => {
+    const { findByText } = render(
+      <MemoryRouter initialEntries={['/tools/beat-planner']}>
+        <App />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(document.title).toBe('Beat Planning Calculator | BharatSales AI'));
+    expect(await findByText('Beats needed')).toBeTruthy();
+  });
+
+  it('renders a guide page', async () => {
+    const { findByRole } = render(
+      <MemoryRouter initialEntries={['/guides/beat-planning']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await findByRole('heading', { level: 1, name: 'How to plan sales beats for your field team' })).toBeTruthy();
+  });
+
   it('every sidebar link has a role list', () => {
     for (const item of navGroups.flatMap((g) => g.items)) {
       expect(rolesForRoute(item.href).length, item.href).toBeGreaterThan(0);
