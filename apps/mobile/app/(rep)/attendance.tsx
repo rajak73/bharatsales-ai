@@ -61,7 +61,7 @@ export default function AttendanceScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[colors.primary]} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); }} colors={[colors.primary]} tintColor={colors.primary} />}
         >
           <Card padding={0} style={styles.card}>
             <View style={[styles.statusBanner, { backgroundColor: session ? colors.success : colors.text }]} accessible accessibilityRole="summary">

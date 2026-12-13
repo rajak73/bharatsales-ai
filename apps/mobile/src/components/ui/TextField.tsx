@@ -1,5 +1,6 @@
 import { forwardRef, useState } from 'react';
 import { View, Text, TextInput, TextInputProps, StyleSheet, ViewStyle, StyleProp, Platform } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing, touchTarget, typography } from '../../theme/tokens';
 
@@ -16,7 +17,7 @@ interface TextFieldProps extends TextInputProps {
 // Standard labelled input: 48dp tall, visible focus ring, inline error text.
 // Every form (login, payment, delivery, report issue, modals) uses this so
 // fields look and behave identically.
-export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
+export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField(
   { label, error, hint, icon, right, containerStyle, required, multiline, style, onFocus, onBlur, ...inputProps },
   ref
 ) {

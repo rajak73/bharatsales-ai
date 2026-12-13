@@ -53,7 +53,7 @@ export default function PaymentsScreen() {
             contentContainerStyle={styles.list}
             data={[...pendingCollections, ...clearedCollections]}
             keyExtractor={(item: any) => item.id || item._id}
-            refreshControl={<RefreshControl refreshing={refetchingCollections} onRefresh={refetchCollections} colors={[colors.primary]} tintColor={colors.primary} />}
+            refreshControl={<RefreshControl refreshing={refetchingCollections} onRefresh={() => { void refetchCollections(); }} colors={[colors.primary]} tintColor={colors.primary} />}
             ItemSeparatorComponent={Separator}
             ListEmptyComponent={<EmptyState icon="wallet-outline" title="No collections yet" message="Payments collected by sales reps will appear here." />}
             renderItem={({ item }: any) => (
@@ -83,7 +83,7 @@ export default function PaymentsScreen() {
           contentContainerStyle={styles.list}
           data={invoices as any[]}
           keyExtractor={(item: any) => item.id || item._id}
-          refreshControl={<RefreshControl refreshing={refetchingInvoices} onRefresh={refetchInvoices} colors={[colors.primary]} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={refetchingInvoices} onRefresh={() => { void refetchInvoices(); }} colors={[colors.primary]} tintColor={colors.primary} />}
           ItemSeparatorComponent={Separator}
           ListEmptyComponent={<EmptyState icon="document-text-outline" title="No invoices yet" />}
           renderItem={({ item }: any) => {
