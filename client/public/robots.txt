@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /onboarding
+Disallow: /invite
+Disallow: /device-verify
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /force-password-reset
+
+Sitemap: https://bharatsales-ai-web.vercel.app/sitemap.xml
