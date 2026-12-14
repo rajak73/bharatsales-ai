@@ -3,6 +3,7 @@ import * as bcrypt from 'bcryptjs';
 import { redactMongoUri } from './core/mongo-uri';
 import { randomUUID } from 'crypto';
 import { registerModels } from './models';
+import { normalizeDemoRefs } from './seed-demo-refs';
 import type { Order } from './schemas';
 
 // Additive-only demo data seeder for ONE existing organization.
@@ -14,6 +15,11 @@ import type { Order } from './schemas';
 // beats/schedules, orders, inventory, visits, attendance, targets, and
 // collections. Every insert is guarded by an existence check so the script
 // is safe to re-run without creating duplicate spam.
+//
+// The only existing records it changes are its own demo reps' beat
+// schedules, attendance sessions and visits that earlier runs wrote with
+// ObjectId references: it converts those to strings and completes all but
+// the newest open attendance session per rep (see seed-demo-refs.ts).
 //
 // Usage:
 //   MONGODB_URI="<connection-string>" ADMIN_EMAIL="admin@bharatfoods.com" \
@@ -183,11 +189,20 @@ async function bootstrap() {
     });
     console.log('Created beat: Saket Daily Beat');
   }
+  // Beat schedules, attendance sessions and visits hold these references as
+  // strings, as the API writes them; convert what earlier runs stored as
+  // ObjectIds (see seed-demo-refs.ts).
+  await normalizeDemoRefs(models, organizationId, {
+    repIds: reps.map((r) => r._id),
+    beatId: beat._id,
+    outletIds: outlets.map((o) => o._id),
+  });
+
   const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
   for (const rep of reps) {
-    const existingSchedule = await BeatScheduleModel.findOne({ organizationId, user: rep._id, beat: beat._id, date: { $gte: todayStart } });
+    const existingSchedule = await BeatScheduleModel.findOne({ organizationId, user: String(rep._id), beat: String(beat._id), date: { $gte: todayStart } });
     if (!existingSchedule) {
-      await BeatScheduleModel.create({ organizationId, user: rep._id, beat: beat._id, date: new Date() });
+      await BeatScheduleModel.create({ organizationId, user: String(rep._id), beat: String(beat._id), date: new Date() });
     }
   }
 
@@ -197,12 +212,12 @@ async function bootstrap() {
     // from an earlier day counts too.
     const existing = await AttendanceModel.findOne({
       organizationId,
-      user: rep._id,
+      user: String(rep._id),
       $or: [{ startTime: { $gte: todayStart } }, { status: { $in: ['Active', 'On_Break'] } }],
     });
     if (!existing) {
       await AttendanceModel.create({
-        organizationId, user: rep._id, startTime: new Date(new Date().setHours(9, 15, 0, 0)),
+        organizationId, user: String(rep._id), startTime: new Date(new Date().setHours(9, 15, 0, 0)),
         startLocation: { lat: outlets[0].location.latitude, lng: outlets[0].location.longitude, accuracy: 10 },
         status: 'Active',
       });
@@ -214,12 +229,12 @@ async function bootstrap() {
     const rep = reps[r];
     const visitOutlets = outlets.slice(r * 2, r * 2 + 2);
     for (const outlet of visitOutlets) {
-      const existing = await VisitModel.findOne({ organizationId, user: rep._id, outlet: outlet._id, checkInTime: { $gte: todayStart } });
+      const existing = await VisitModel.findOne({ organizationId, user: String(rep._id), outlet: String(outlet._id), checkInTime: { $gte: todayStart } });
       if (!existing) {
         const checkIn = new Date(new Date().setHours(10 + r, 0, 0, 0));
         const checkOut = new Date(checkIn.getTime() + 25 * 60 * 1000);
         await VisitModel.create({
-          organizationId, user: rep._id, outlet: outlet._id, checkInTime: checkIn, checkOutTime: checkOut, durationMinutes: 25,
+          organizationId, user: String(rep._id), outlet: String(outlet._id), checkInTime: checkIn, checkOutTime: checkOut, durationMinutes: 25,
           checkInLocation: { lat: outlet.location.latitude, lng: outlet.location.longitude, accuracy: 8 },
           checkOutLocation: { lat: outlet.location.latitude, lng: outlet.location.longitude, accuracy: 8 },
           distanceFromOutlet: 12, isWithinGeofence: true, status: 'Completed',
