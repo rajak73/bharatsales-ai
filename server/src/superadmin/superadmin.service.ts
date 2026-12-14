@@ -89,8 +89,16 @@ export class SuperadminService {
     return tenant;
   }
 
+  // Callers don't wait for this, so it must never reject: an unhandled
+  // rejection (say, the admin lookup failing) would stop the Node process.
   private async notifyOrgAdmins(organizationId: string, data: { type: string; title: string; message: string }) {
-    const admins = await this.userModel.find({ organizationId, role: 'Organization Admin' }).select('_id').exec();
+    let admins;
+    try {
+      admins = await this.userModel.find({ organizationId, role: 'Organization Admin' }).select('_id').exec();
+    } catch (err) {
+      this.logger.error('Failed to look up org admins for a platform notification', err);
+      return;
+    }
     for (const admin of admins) {
       this.notificationsService.create(organizationId, (admin as any)._id.toString(), data)
         .catch(err => this.logger.error('Failed to create platform notification for org admin', err));
