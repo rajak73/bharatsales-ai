@@ -2,6 +2,7 @@ import { Logger } from '../core/logger';
 import { Model, Types } from 'mongoose';
 import { LocationPing } from '../schemas';
 import { AttendanceSession } from '../schemas/attendance.schema';
+import { istDayRange } from '../core/business-day';
 
 export class TrackingService {
   private readonly logger = new Logger(TrackingService.name);
@@ -70,8 +71,7 @@ export class TrackingService {
 
   /** `userIds` (when given) limits the result to those users, e.g. a manager's team. */
   async getLatestPings(organizationId: string, userIds?: string[]) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = istDayRange().start;
 
     let orgObjId;
     try {

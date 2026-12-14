@@ -3,6 +3,7 @@ import { Model } from 'mongoose';
 import { AttendanceSession } from '../schemas/attendance.schema';
 import { Visit } from '../schemas/visit.schema';
 import { HierarchyService } from '../hierarchy/hierarchy.service';
+import { istDayRange } from '../core/business-day';
 
 export class AttendanceService {
   constructor(
@@ -17,10 +18,8 @@ export class AttendanceService {
       return existing;
     }
 
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
+    // "Today" is the rep's day in India, not the server's (UTC) day.
+    const { start: startOfDay, end: endOfDay } = istDayRange();
 
     const completedToday = await this.attendanceModel.findOne({
       user: userId,
@@ -59,7 +58,18 @@ export class AttendanceService {
       deviceTimestamp: data.deviceTimestamp ? new Date(data.deviceTimestamp) : undefined,
       photoUrl: data.photoUrl,
     });
-    return session.save();
+    try {
+      return await session.save();
+    } catch (err: any) {
+      // A retry or double tap can pass the check above twice. The unique
+      // partial index on the schema lets only one open session through;
+      // the loser gets the session that won instead of a second one.
+      if (err?.code === 11000) {
+        const winner = await this.attendanceModel.findOne({ user: userId, status: { $in: ['Active', 'On_Break'] } });
+        if (winner) return winner;
+      }
+      throw err;
+    }
   }
 
   async requestRegularization(userId: string, sessionId: string, reason: string) {

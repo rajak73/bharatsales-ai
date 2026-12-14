@@ -4,8 +4,14 @@ import { loadEnv } from './env';
 import { buildContainer } from './container';
 import { createApp } from './app';
 import { startScheduler } from './scheduler';
+import { BUSINESS_TIME_ZONE } from './core/business-day';
 
 async function bootstrap() {
+  // Code that still uses local-time Date methods (month starts on the
+  // dashboard, seed data) should see the business time zone, not the host's
+  // UTC clock. An explicit TZ in the environment still wins.
+  if (!process.env.TZ) process.env.TZ = BUSINESS_TIME_ZONE;
+
   let env;
   try {
     env = loadEnv();

@@ -5,8 +5,11 @@ import { audit } from '../core/audit.middleware';
 import { route } from '../core/http';
 import type { PerformanceService } from './performance.service';
 import type { AuditService } from '../audit/audit.service';
+import { istDateString } from '../core/business-day';
 
-const today = () => new Date().toISOString().split('T')[0];
+// Today's date in India; toISOString() gave the UTC date, which is
+// yesterday between 00:00 and 05:30 IST.
+const today = () => istDateString();
 
 export function createPerformanceRouter(deps: { performanceService: PerformanceService; auditService: AuditService }): Router {
   const { performanceService, auditService } = deps;

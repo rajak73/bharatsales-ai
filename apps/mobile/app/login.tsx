@@ -136,7 +136,7 @@ export default function LoginScreen() {
                   textContentType="emailAddress"
                   keyboardType="email-address"
                   returnKeyType="send"
-                  onSubmitEditing={forgotForm.handleSubmit(onForgotSubmit)}
+                  onSubmitEditing={() => { void forgotForm.handleSubmit(onForgotSubmit)(); }}
                   onBlur={onBlur}
                   onChangeText={onChange}
                   value={value}
@@ -211,7 +211,7 @@ export default function LoginScreen() {
                 autoComplete="password"
                 textContentType="password"
                 returnKeyType="go"
-                onSubmitEditing={handleSubmit(onSubmit)}
+                onSubmitEditing={() => { void handleSubmit(onSubmit)(); }}
                 onBlur={onBlur}
                 onChangeText={onChange}
                 value={value}

@@ -59,7 +59,7 @@ export function NotificationsScreen({ showBack = false }: NotificationsScreenPro
           contentContainerStyle={styles.list}
           data={notifications as any[]}
           keyExtractor={(item: any) => item.id || item._id}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[colors.primary]} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); }} colors={[colors.primary]} tintColor={colors.primary} />}
           ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
           ListEmptyComponent={
             <EmptyState icon="notifications-outline" title="No notifications yet" message="You'll see updates about beats, orders, and approvals here." />

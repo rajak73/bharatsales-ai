@@ -49,6 +49,43 @@ describe('AttendanceService', () => {
     });
   });
 
+  describe('startDay — concurrency and day boundary', () => {
+    it('returns the session that won when a concurrent start hits the unique index', async () => {
+      const winner = { _id: 'winner', status: 'Active' };
+      mockAttendanceModel.findOne
+        .mockResolvedValueOnce(null) // no open session yet
+        .mockResolvedValueOnce(null) // not completed today
+        .mockResolvedValueOnce(winner); // re-read after the duplicate key error
+      (service as any).attendanceModel = Object.assign(function (this: any) {
+        this.save = jest.fn().mockRejectedValue(Object.assign(new Error('E11000 duplicate key'), { code: 11000 }));
+      }, mockAttendanceModel);
+
+      const result = await service.startDay('user1', 'org1', { lat: 1, lng: 1, accuracy: 10, deviceTimestamp: new Date().toISOString() });
+      expect(result).toBe(winner);
+    });
+
+    it('rethrows other save errors', async () => {
+      mockAttendanceModel.findOne.mockResolvedValue(null);
+      (service as any).attendanceModel = Object.assign(function (this: any) {
+        this.save = jest.fn().mockRejectedValue(new Error('boom'));
+      }, mockAttendanceModel);
+      await expect(
+        service.startDay('user1', 'org1', { lat: 1, lng: 1, accuracy: 10, deviceTimestamp: new Date().toISOString() }),
+      ).rejects.toThrow('boom');
+    });
+
+    it('looks for a completed session within the IST day, not the server day', async () => {
+      mockAttendanceModel.findOne.mockResolvedValue(null);
+      await service.startDay('user1', 'org1', { lat: 1, lng: 1, accuracy: 10, deviceTimestamp: new Date().toISOString() });
+      const completedQuery = mockAttendanceModel.findOne.mock.calls[1][0];
+      const { $gte, $lte } = completedQuery.startTime;
+      // IST midnight is 18:30 UTC of the previous calendar day.
+      expect($gte.getUTCHours()).toBe(18);
+      expect($gte.getUTCMinutes()).toBe(30);
+      expect($lte.getTime() - $gte.getTime()).toBe(24 * 60 * 60 * 1000 - 1);
+    });
+  });
+
   describe('regularization', () => {
     it('should request regularization', async () => {
       const mockSession: any = { _id: '123', regularizationStatus: null, save: jest.fn().mockResolvedValue(true) };

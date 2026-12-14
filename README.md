@@ -187,7 +187,7 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request to `main`. I
 | Database + photos | MongoDB Atlas (replica set, GridFS) | `MONGODB_URI` |
 | Android app | EAS Build → APK attached to a GitHub release | `apps/mobile/eas.json`, `app.json` |
 
-Production environment on Render: `MONGODB_URI`, `JWT_SECRET` (at least 32 characters, or the API will not start), `CORS_ORIGINS` (the Vercel URL), `FRONTEND_URL`, `STORAGE_DRIVER=gridfs` and `TRUST_PROXY=1`. On Vercel: `VITE_API_URL=https://bharatsales-ai.onrender.com` (the API root, no `/api/v1`).
+Production environment on Render: `MONGODB_URI`, `JWT_SECRET` (at least 32 characters, or the API will not start), `CORS_ORIGINS` (the Vercel URL), `FRONTEND_URL`, `STORAGE_DRIVER=gridfs`, `TRUST_PROXY=1` and `TZ=Asia/Kolkata`. If you run more than one API instance, set `SCHEDULER_ENABLED=false` on all but one so the cron jobs run once. On Vercel: `VITE_API_URL=https://bharatsales-ai.onrender.com` (the API root, no `/api/v1`).
 
 The APKs already installed call the live API, so API routes and response shapes must stay backward compatible.
 

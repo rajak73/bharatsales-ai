@@ -23,9 +23,24 @@ export function scheduledJobs(c: Container): Job[] {
   ];
 }
 
-/** Starts every cron job. Does nothing under NODE_ENV=test. Returns a stop function. */
+/**
+ * Whether this process should run the cron jobs. Every API instance used to
+ * run them, so scaling to N instances ran each job N times (duplicate
+ * missed-outlet notifications, concurrent cleanups). Run more than one
+ * instance with SCHEDULER_ENABLED=false on all but one of them.
+ */
+export function isSchedulerEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.NODE_ENV === 'test') return false;
+  const flag = (env.SCHEDULER_ENABLED ?? '').trim().toLowerCase();
+  return !['false', '0', 'no', 'off'].includes(flag);
+}
+
+/** Starts every cron job unless disabled (see isSchedulerEnabled). Returns a stop function. */
 export function startScheduler(c: Container): () => void {
-  if (process.env.NODE_ENV === 'test') return () => {};
+  if (!isSchedulerEnabled()) {
+    if (process.env.NODE_ENV !== 'test') logger.log('Scheduler disabled on this instance (SCHEDULER_ENABLED=false)');
+    return () => {};
+  }
 
   const tasks: ScheduledTask[] = scheduledJobs(c).map((job) => {
     let running = false;

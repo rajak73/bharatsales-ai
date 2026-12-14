@@ -36,3 +36,14 @@ export const AttendanceSessionSchema = new Schema(
 
 // Perf: active-session lookups per user (findOne({ user, status: 'Active' })).
 AttendanceSessionSchema.index({ user: 1, status: 1 });
+// At most one open (Active or On_Break) session per user. startDay() checks
+// first, but two concurrent requests (retry, double tap) could both pass that
+// check; this index makes the database refuse the second insert.
+AttendanceSessionSchema.index(
+  { user: 1 },
+  {
+    unique: true,
+    name: 'one_open_session_per_user',
+    partialFilterExpression: { status: { $in: ['Active', 'On_Break'] } },
+  },
+);

@@ -28,6 +28,25 @@ describe('SupportService', () => {
     });
   });
 
+  describe('findVisibleTo', () => {
+    const chain = () => ({ sort: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }) });
+
+    it('shows an Organization Admin every ticket in their org', async () => {
+      mockTicketModel.find.mockReturnValue(chain());
+      await service.findVisibleTo('org1', { sub: 'admin1', role: 'Organization Admin' });
+      expect(mockTicketModel.find).toHaveBeenCalledWith({ organizationId: 'org1' });
+    });
+
+    it.each(['Sales Representative', 'Distributor', 'Sales Manager'])(
+      'shows a %s only the tickets they raised',
+      async (role) => {
+        mockTicketModel.find.mockReturnValue(chain());
+        await service.findVisibleTo('org1', { sub: 'user7', role });
+        expect(mockTicketModel.find).toHaveBeenCalledWith({ organizationId: 'org1', raisedByUserId: 'user7' });
+      },
+    );
+  });
+
   describe('findAllGlobal', () => {
     it('should query without any organizationId filter', async () => {
       mockTicketModel.find.mockReturnValue({ sort: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }) });

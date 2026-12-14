@@ -36,7 +36,7 @@ export default function TargetScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[colors.primary]} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); }} colors={[colors.primary]} tintColor={colors.primary} />}
         >
           {myTargets.length === 0 ? (
             <EmptyState icon="flag-outline" title="No targets assigned yet" message="Your manager hasn't set targets for you. Pull down to refresh." />

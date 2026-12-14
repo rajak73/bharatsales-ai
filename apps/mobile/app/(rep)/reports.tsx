@@ -43,7 +43,7 @@ export default function ReportsScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[colors.primary]} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); }} colors={[colors.primary]} tintColor={colors.primary} />}
         >
           <View style={styles.moneyRow}>
             <Card style={[styles.moneyCard, { backgroundColor: colors.primaryLight, borderColor: colors.primaryBorder }]}>

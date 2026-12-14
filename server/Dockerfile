@@ -7,13 +7,17 @@ FROM base AS builder
 WORKDIR /app
 # Copy the entire monorepo
 COPY . .
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --frozen-lockfile
 # Build the API and the workspace packages it depends on (permissions, shared-types).
-RUN pnpm --filter @bharatsales/api... build
+# The package is @bharatsales/server; the old @bharatsales/api filter matched
+# nothing, so no dist/ was built for the runner stage to copy.
+RUN pnpm --filter @bharatsales/server... build
 
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# Business day boundaries are Indian Standard Time (see src/core/business-day.ts).
+ENV TZ=Asia/Kolkata
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages ./packages
 COPY --from=builder /app/server/node_modules ./server/node_modules

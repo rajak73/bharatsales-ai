@@ -1,5 +1,6 @@
 import { NotFoundException } from '../core/http-errors';
 import { Model } from 'mongoose';
+import { RBAC, Action, Resource } from '@bharatsales/permissions';
 import { SupportTicket } from '../schemas/support-ticket.schema';
 
 export class SupportService {
@@ -21,6 +22,22 @@ export class SupportService {
 
   async findAllForOrg(organizationId: string) {
     return this.ticketModel.find({ organizationId }).sort({ createdAt: -1 }).exec();
+  }
+
+  /**
+   * Tickets the caller may see. Organization admins (who manage the org's
+   * settings) see every ticket in their org; everyone else (reps, managers,
+   * distributors) only sees the tickets they raised. Tickets can hold
+   * anything a user typed, so they are not shared across the org by default.
+   */
+  async findVisibleTo(organizationId: string, user: { sub: string; role: string }) {
+    if (RBAC.can(user.role as any, Action.Read, Resource.Settings)) {
+      return this.findAllForOrg(organizationId);
+    }
+    return this.ticketModel
+      .find({ organizationId, raisedByUserId: String(user.sub) })
+      .sort({ createdAt: -1 })
+      .exec();
   }
 
   // Cross-tenant view for the Super Admin Support console — deliberately

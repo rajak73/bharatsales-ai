@@ -78,7 +78,7 @@ export default function BeatScreen() {
                 onPress={() => router.push('/(rep)/outlets-list')}
                 style={{ marginTop: spacing.lg }}
               />
-            ) : null
+            ) : undefined
           }
           renderItem={({ item, index }) => (
             <ListItem
