@@ -120,6 +120,25 @@ describe('SuperadminService', () => {
       expect(mockUserModel.find).toHaveBeenCalledWith({ organizationId: 'tenant1', role: 'Organization Admin' });
       expect(mockNotificationsService.create).toHaveBeenCalledWith('tenant1', 'admin1', expect.objectContaining({ type: 'org_status_changed' }));
     });
+
+    it('should not leave an unhandled rejection when the admin lookup fails', async () => {
+      const unhandled: unknown[] = [];
+      const onUnhandled = (reason: unknown) => unhandled.push(reason);
+      process.on('unhandledRejection', onUnhandled);
+      try {
+        mockTenantModel.findByIdAndUpdate.mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: 'tenant1', status: 'Active' }) });
+        mockUserModel.find.mockReturnValue({ select: jest.fn().mockReturnValue({ exec: jest.fn().mockRejectedValue(new Error('client was closed')) }) });
+
+        await expect(service.updateTenantStatus('tenant1', 'Active')).resolves.toEqual({ _id: 'tenant1', status: 'Active' });
+        // Let the un-awaited notification promise settle.
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect(unhandled).toEqual([]);
+        expect(mockNotificationsService.create).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', onUnhandled);
+      }
+    });
   });
 
   describe('updateSubscription', () => {
