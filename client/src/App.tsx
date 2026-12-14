@@ -33,6 +33,8 @@ const GuidesPage = lazy(() => import('./pages/guides/page'));
 const BeatPlanningGuide = lazy(() => import('./pages/guides/beat-planning/page'));
 const DsrFormatGuide = lazy(() => import('./pages/guides/daily-sales-report-format/page'));
 const CollectionsGuide = lazy(() => import('./pages/guides/distributor-collections/page'));
+const TargetsGuide = lazy(() => import('./pages/guides/sales-targets-and-incentives/page'));
+const AttendanceGuide = lazy(() => import('./pages/guides/field-staff-attendance/page'));
 
 // Dashboard (layout routes + pages)
 const DashboardLayout = lazy(() => import('./pages/dashboard/layout'));
@@ -157,6 +159,8 @@ export default function App() {
           <Route path="/guides/beat-planning" element={publicPage(BeatPlanningGuide, 'How to Plan Sales Beats')} />
           <Route path="/guides/daily-sales-report-format" element={publicPage(DsrFormatGuide, 'Daily Sales Report (DSR) Format')} />
           <Route path="/guides/distributor-collections" element={publicPage(CollectionsGuide, 'Collect Distributor Payments Faster')} />
+          <Route path="/guides/sales-targets-and-incentives" element={publicPage(TargetsGuide, 'Sales Targets and Incentives for Field Reps')} />
+          <Route path="/guides/field-staff-attendance" element={publicPage(AttendanceGuide, 'Field Sales Attendance Tracking')} />
           <Route path="/industries" element={publicPage(IndustriesPage, 'Industries')} />
           <Route path="/invite" element={publicPage(InvitePage, 'Accept Invite')} />
           <Route path="/login" element={publicPage(LoginPage, 'Sign In')} />
