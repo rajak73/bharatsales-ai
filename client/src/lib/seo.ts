@@ -30,13 +30,17 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/tools/beat-planner':
     'Free beat planning calculator: find outlets per rep per day, the number of beats and the reps your territory needs. No sign-up.',
   '/guides':
-    'Practical field sales guides for Indian distributors: beat planning, daily sales report format and collecting outstanding payments.',
+    'Practical field sales guides for Indian distributors: beat planning, daily sales reports, collections, targets and incentives, and field attendance.',
   '/guides/beat-planning':
     'A step-by-step way to group outlets into daily beats, set visit frequency and work out how many reps a territory needs, with a free calculator.',
   '/guides/daily-sales-report-format':
     'What a daily sales report should contain, a simple DSR format you can copy, and how to get reps to fill it in every day without chasing them.',
   '/guides/distributor-collections':
     'Practical steps for distributors and field teams to reduce outlet dues: credit limits, visible outstanding at each visit, receipts on the spot and a weekly review.',
+  '/guides/sales-targets-and-incentives':
+    'How to pick target metrics, split a monthly target across reps, track the daily run rate and design incentive slabs that reward collections, not just sales.',
+  '/guides/field-staff-attendance':
+    'A practical way to track when field reps start and end their day, using GPS location, phone time checks and an optional selfie, and what to do about fake GPS apps.',
 };
 
 /** Routes that should stay out of search results (sign-in flows and the app itself). */

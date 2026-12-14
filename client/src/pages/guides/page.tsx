@@ -12,7 +12,7 @@ export default function GuidesPage() {
             as="h1"
             eyebrow="Guides"
             title="Field sales guides for Indian distributors"
-            description="Practical how-tos on beats, daily sales reports and collections, written for FMCG, pharma and agri-input distribution teams."
+            description="Practical how-tos on beats, daily sales reports, collections, targets and attendance, written for FMCG, pharma and agri-input distribution teams."
           />
         </Container>
       </section>

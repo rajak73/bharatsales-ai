@@ -289,6 +289,173 @@ export const GUIDES: Guide[] = [
       { to: '/pricing', label: 'See BharatSales AI plans' },
     ],
   },
+  {
+    slug: 'sales-targets-and-incentives',
+    title: 'How to set sales targets and incentives for field reps',
+    description:
+      'How to pick target metrics, split a monthly target across reps, track the daily run rate and design incentive slabs that reward collections, not just sales.',
+    readMinutes: 6,
+    updated: '2026-12-14',
+    intro:
+      'A target tells a rep what a good month looks like. An incentive tells them it is worth the effort. Set either one badly and reps chase the wrong thing, such as pushing stock to outlets that already owe money. This guide covers choosing metrics, splitting targets and designing simple incentive slabs.',
+    sections: [
+      {
+        heading: 'Pick the metrics that match the job',
+        blocks: [
+          { type: 'p', text: 'Most field sales teams need only a few metrics. Pick the ones that describe the work you actually want done.' },
+          {
+            type: 'table',
+            caption: 'Common target metrics for field reps',
+            headers: ['Metric', 'What it rewards'],
+            rows: [
+              ['Sales value', 'Order value booked in the period'],
+              ['Visit count', 'Covering every outlet on the beat'],
+              ['Productive calls', 'Visits that end in an order'],
+              ['Collections', 'Money actually received from outlets'],
+            ],
+          },
+          { type: 'tip', text: 'Use one main metric and at most one or two supporting ones. A rep with six targets ends up ignoring most of them.' },
+        ],
+      },
+      {
+        heading: 'Split the monthly target fairly',
+        blocks: [
+          { type: 'p', text: 'Start from the territory, not the rep. Look at what each beat sold in the same month last year and in the last three months, then add the growth you expect.' },
+          {
+            type: 'ol',
+            items: [
+              'Add up the recent sales of the outlets on each rep\'s beats.',
+              'Apply the growth you want for the season, and adjust for new or closed outlets.',
+              'Check that the targets add up to the company target, then share each rep\'s number before the month starts.',
+            ],
+          },
+          { type: 'p', text: 'A target the rep sees on day one gets chased. A target announced in the second week gets argued about.' },
+        ],
+      },
+      {
+        heading: 'Track the daily run rate',
+        blocks: [
+          { type: 'p', text: 'The daily run rate is what a rep needs to sell each remaining working day to hit the target. It turns a monthly number into something a rep can act on today.' },
+          {
+            type: 'table',
+            caption: 'Example: a sales value target of Rs 5,00,000 for the month',
+            headers: ['Point in month', 'Achieved so far', 'Needed per remaining day'],
+            rows: [
+              ['Day 10 of 25', 'Rs 1,60,000', 'Rs 22,667 for 15 days'],
+              ['Day 20 of 25', 'Rs 3,60,000', 'Rs 28,000 for 5 days'],
+            ],
+          },
+          { type: 'tip', text: 'Review run rates every week. A rep who is behind on day 10 can still recover; on day 22 it is usually too late.' },
+        ],
+      },
+      {
+        heading: 'Design incentive slabs',
+        blocks: [
+          { type: 'p', text: 'Slabs pay more as achievement rises. They are easy to explain and they keep reps pushing after they cross 100%.' },
+          {
+            type: 'table',
+            caption: 'A simple slab structure',
+            headers: ['Achievement', 'Incentive'],
+            rows: [
+              ['Below 80%', 'No incentive'],
+              ['80% to 99%', 'Base incentive'],
+              ['100% to 119%', '1.5 times the base'],
+              ['120% and above', '2 times the base'],
+            ],
+          },
+          { type: 'p', text: 'Write the slabs down and share them before the month starts. Changing them mid-month costs more trust than any payout saves.' },
+        ],
+      },
+      {
+        heading: 'Count collections, not just sales',
+        blocks: [
+          { type: 'p', text: 'If incentives pay only on sales, reps will push stock to outlets that already owe money. Counting only money that has actually been received keeps sales and cash moving together.' },
+          { type: 'p', text: 'BharatSales AI lets you set targets for a rep or an outlet on sales value, visits, productive calls or collections, counts only cleared collections, shows each target\'s achievement and daily run rate, and works out incentives in slabs at 80%, 100% and 120% of target.' },
+        ],
+      },
+    ],
+    next: [
+      { to: '/guides/distributor-collections', label: 'How to collect outstanding payments from outlets' },
+      { to: '/guides/daily-sales-report-format', label: 'Daily sales report (DSR) format for field reps' },
+      { to: '/pricing', label: 'See BharatSales AI plans' },
+    ],
+  },
+  {
+    slug: 'field-staff-attendance',
+    title: 'How to track field sales attendance without fake check-ins',
+    description:
+      'A practical way to track when field reps start and end their day, using GPS location, phone time checks and an optional selfie, and what to do about fake GPS apps.',
+    readMinutes: 5,
+    updated: '2026-12-14',
+    intro:
+      'Office attendance is easy: people walk in. Field reps start their day at the first outlet, so a register or a WhatsApp "good morning" tells you very little. This guide covers what a field attendance record should hold and how to keep it honest.',
+    sections: [
+      {
+        heading: 'What a field attendance record should hold',
+        blocks: [
+          {
+            type: 'ul',
+            items: [
+              'The time the rep started and ended the day.',
+              'Where they were when they started and ended, as a GPS location.',
+              'Breaks, if your policy tracks them.',
+              'Optionally, a selfie at the start of the day.',
+            ],
+          },
+          { type: 'p', text: 'Together these tell you whether the rep was in the territory and working the hours the beat needs.' },
+        ],
+      },
+      {
+        heading: 'Block the common tricks',
+        blocks: [
+          { type: 'p', text: 'Most fake attendance comes from a few simple tricks. Each has a simple check.' },
+          {
+            type: 'table',
+            caption: 'Common tricks and the check for each',
+            headers: ['Trick', 'Check'],
+            rows: [
+              ['Fake GPS app on the phone', 'Refuse check-ins from mock locations'],
+              ['Changing the phone clock', 'Compare the phone time with the server time'],
+              ['A colleague checks in for them', 'Ask for a selfie at check-in'],
+              ['Checking in twice in one day', 'Allow one working day per rep per date'],
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Match attendance with visits',
+        blocks: [
+          { type: 'p', text: 'Attendance shows the rep was working. Visits show what they did. Read the two together: a rep who started at 9:30 but logged the first visit at 12:30 needs a conversation, not a penalty.' },
+          { type: 'tip', text: 'Compare the start location with the first outlet on the beat. A long gap every day usually means the beat starts in the wrong place.' },
+        ],
+      },
+      {
+        heading: 'Keep the policy simple and fair',
+        blocks: [
+          {
+            type: 'ol',
+            items: [
+              'Write down the start time, the end time and what counts as a working day.',
+              'Tell reps what is recorded and why, before you switch it on.',
+              'Track location only during working hours, from start of day to end of day.',
+              'Review exceptions weekly, and let reps explain before any deduction.',
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'How BharatSales AI handles attendance',
+        blocks: [
+          { type: 'p', text: 'In BharatSales AI, reps start and end their day in the app. It records the time and GPS location, refuses mock locations, rejects check-ins when the phone clock is more than 5 minutes off, allows one working day per rep per date and can capture a selfie at the start of the day.' },
+        ],
+      },
+    ],
+    next: [
+      { to: '/guides/beat-planning', label: 'How to plan sales beats for your field team' },
+      { to: '/guides/sales-targets-and-incentives', label: 'How to set sales targets and incentives for field reps' },
+      { to: '/pricing', label: 'See BharatSales AI plans' },
+    ],
+  },
 ];
 
 export function guideBySlug(slug: string): Guide {
