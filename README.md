@@ -2,6 +2,12 @@
 
 [![CI](https://github.com/rajak73/bharatsales-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rajak73/bharatsales-ai/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/rajak73/bharatsales-ai/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/rajak73/bharatsales-ai/actions/workflows/codeql.yml)
+[![Live demo](https://img.shields.io/badge/Live_demo-bharatsales--ai--web.vercel.app-2563eb?logo=vercel&logoColor=white)](https://bharatsales-ai-web.vercel.app)
+[![Android app](https://img.shields.io/github/v/release/rajak73/bharatsales-ai?label=Android%20APK&logo=android&logoColor=white&color=3ddc84)](https://github.com/rajak73/bharatsales-ai/releases/latest)
+
+<p align="center">
+  <a href="https://bharatsales-ai-web.vercel.app"><img src="docs/screenshots/landing.png" alt="BharatSales AI landing page with the admin dashboard: sales value chart, recent orders and orders by status" width="100%"/></a>
+</p>
 
 **Field sales automation and distributor management SaaS for Indian businesses.**
 
