@@ -6,8 +6,9 @@ interface Location {
   address: string;
   state: string;
   pinCode: string;
-  latitude: number;
-  longitude: number;
+  /** Unset until the outlet is pinned or its first check-in geotags it. */
+  latitude?: number;
+  longitude?: number;
   geofenceRadiusMeters: number;
 }
 
@@ -29,8 +30,8 @@ const LocationSchema = new Schema(
     address: { type: String, required: true },
     state: { type: String, required: true },
     pinCode: { type: String, required: true },
-    latitude: { type: Number, required: true },
-    longitude: { type: Number, required: true },
+    latitude: { type: Number },
+    longitude: { type: Number },
     geofenceRadiusMeters: { type: Number, default: 5 },
   },
   { _id: false },

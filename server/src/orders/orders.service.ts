@@ -10,6 +10,7 @@ import { HierarchyService } from '../hierarchy/hierarchy.service';
 import { AttendanceService } from '../attendance/attendance.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { asId } from '../core/query-safety';
+import { istDateString } from '../core/business-day';
 import { DeliveredLine, OrderLine, partialDeliveryValue } from './delivered-value';
 
 /**
@@ -81,6 +82,17 @@ function schemeDiscountPercent(scheme: Scheme | undefined, item: { productId: st
   if (!scheme || scheme.type !== 'PERCENTAGE_DISCOUNT') return 0;
   const forProduct = !scheme.applicableProductIds?.length || scheme.applicableProductIds.includes(item.productId);
   return forProduct && item.quantity >= (scheme.minQuantity || 0) ? scheme.discountPercentage || 0 : 0;
+}
+
+/**
+ * Whether a scheme is on for the IST calendar day `today` (YYYY-MM-DD).
+ * validFrom/validUntil are the calendar days picked on the Pricing page, both
+ * included; the apps pick schemes by the same rule (api-client bestScheme).
+ */
+function isSchemeRunning(scheme: Scheme, today: string): boolean {
+  return !!scheme.isActive
+    && (!scheme.validFrom || scheme.validFrom.slice(0, 10) <= today)
+    && (!scheme.validUntil || today <= scheme.validUntil.slice(0, 10));
 }
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -223,6 +235,7 @@ export class OrdersService {
       : null;
     const approvalThreshold = approvalSetting(tenant?.orderApprovalThreshold);
     const discountAuthority = approvalSetting(tenant?.discountAuthority);
+    const today = istDateString();
 
     const items = (orderData.items || []).map((item: any) => {
       const product = productMap.get(item.productId);
@@ -230,20 +243,11 @@ export class OrdersService {
         throw new BadRequestException(`Product ${item.productId} not found`);
       }
 
-      // BR-022: Scheme validation (if applied)
-      if (item.appliedSchemeId) {
-        const scheme = schemeMap.get(item.appliedSchemeId);
-        if (!scheme) {
-          throw new BadRequestException(`Scheme ${item.appliedSchemeId} not found`);
-        }
-        if (!scheme.isActive) {
-          throw new BadRequestException(`Scheme ${scheme.name} is not active`);
-        }
-        const now = new Date();
-        if (now < new Date(scheme.validFrom) || now > new Date(scheme.validUntil)) {
-          throw new BadRequestException(`Scheme ${scheme.name} is expired or not yet started`);
-        }
-      }
+      // BR-022: only a running scheme earns its discount. A scheme that ended
+      // (or was switched off) before an offline order synced no longer fails
+      // the order: the line's discount is judged like any other discount below.
+      const scheme = item.appliedSchemeId ? schemeMap.get(item.appliedSchemeId) : undefined;
+      const runningScheme = scheme && isSchemeRunning(scheme, today) ? scheme : undefined;
 
       // Trigger approval instead of throwing error if price is below minimum (BR-022)
       if (item.unitPrice < product.pricing.basePrice) {
@@ -280,8 +284,7 @@ export class OrdersService {
       // Discount authority (BR-026): the percentage a rep may take off a line
       // without approval, on top of the scheme the line qualifies for.
       if (discountAuthority !== null && discount > 0 && baseSubTotal > 0) {
-        const scheme = item.appliedSchemeId ? schemeMap.get(item.appliedSchemeId) : undefined;
-        const allowedPercent = schemeDiscountPercent(scheme, item) + discountAuthority;
+        const allowedPercent = schemeDiscountPercent(runningScheme, item) + discountAuthority;
         // One paisa of slack for the floating-point scheme maths in the apps.
         if (discount > (baseSubTotal * allowedPercent) / 100 + 0.01) {
           const percent = Number(((discount / baseSubTotal) * 100).toFixed(2));

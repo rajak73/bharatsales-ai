@@ -43,7 +43,10 @@ describe('Order approval settings (BR-026)', () => {
     return res.body.find((a: any) => a.order === orderNumber);
   };
 
-  const insertScheme = async (discountPercentage: number, minQuantity: number) => {
+  const DAY_MS = 86_400_000;
+  const running = { validFrom: new Date(Date.now() - DAY_MS).toISOString(), validUntil: new Date(Date.now() + DAY_MS).toISOString() };
+
+  const insertScheme = async (discountPercentage: number, minQuantity: number, validity = running) => {
     const { insertedId } = await connection.collection('schemes').insertOne({
       organizationId: orgId,
       name: `Scheme ${++seq}`,
@@ -54,8 +57,7 @@ describe('Order approval settings (BR-026)', () => {
       minQuantity,
       minOrderValue: 0,
       discountPercentage,
-      validFrom: new Date(Date.now() - 86_400_000).toISOString(),
-      validUntil: new Date(Date.now() + 86_400_000).toISOString(),
+      ...validity,
     });
     return String(insertedId);
   };
@@ -163,6 +165,23 @@ describe('Order approval settings (BR-026)', () => {
       const above = await placeOrder({ discount: LINE_VALUE * 0.26, appliedSchemeId: schemeId });
       expect(above.body.status).toBe('Pending_Approval');
       expect((await approvalFor(above.body.orderNumber)).reason).toMatch(/above the 25% allowed/);
+    });
+
+    it('keeps a scheme running through its last day in India', async () => {
+      await setSettings('', '10');
+      const istToday = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+      const schemeId = await insertScheme(15, QUANTITY, { validFrom: '2020-01-01', validUntil: istToday });
+      const res = await placeOrder({ discount: LINE_VALUE * 0.25, appliedSchemeId: schemeId });
+      expect(res.body.status).not.toBe('Pending_Approval');
+    });
+
+    // An order booked offline while the scheme ran can sync after it ends.
+    it('books an order whose scheme has ended, judging its discount by the authority alone', async () => {
+      await setSettings('', '10');
+      const schemeId = await insertScheme(15, QUANTITY, { validFrom: '2020-01-01', validUntil: '2020-12-31' });
+      const res = await placeOrder({ discount: LINE_VALUE * 0.15, appliedSchemeId: schemeId });
+      expect(res.body.status).toBe('Pending_Approval');
+      expect((await approvalFor(res.body.orderNumber)).reason).toMatch(/Discount of 15% on .* is above the 10% allowed/);
     });
 
     it('does not allow the discount of a scheme the line does not qualify for', async () => {

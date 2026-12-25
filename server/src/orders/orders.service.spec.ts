@@ -101,66 +101,6 @@ describe('OrdersService', () => {
     });
   });
 
-  describe('scheme validation', () => {
-    it('should throw BadRequestException if scheme is inactive', async () => {
-      mockOrderModel.findOne.mockResolvedValue(null);
-      mockOutletModel.findOne.mockResolvedValue({ _id: 'outlet1', location: { state: 'KA' }, commercial: { creditLimit: 10000, outstandingBalance: 0 }, territoryId: 't1' });
-      
-      mockProductModel.find.mockResolvedValue([{
-        _id: 'prod1',
-        sku: 'SKU1',
-        name: 'Product 1',
-        pricing: { basePrice: 100, gstPercentage: 18 },
-        moq: 1
-      }]);
-
-      mockSchemeModel.find.mockResolvedValue([{
-        _id: 'scheme1',
-        name: 'Diwali Scheme',
-        isActive: false,
-        validFrom: '2023-01-01',
-        validUntil: '2025-01-01'
-      }]);
-
-      await expect(
-        service.create('org1', 'user1', {
-          idempotencyKey: 'test1',
-          outletId: 'outlet1',
-          items: [{ productId: 'prod1', quantity: 2, unitPrice: 100, appliedSchemeId: 'scheme1' }]
-        } as any)
-      ).rejects.toThrow('Scheme Diwali Scheme is not active');
-    });
-
-    it('should throw BadRequestException if scheme is expired', async () => {
-      mockOrderModel.findOne.mockResolvedValue(null);
-      mockOutletModel.findOne.mockResolvedValue({ _id: 'outlet1', location: { state: 'KA' }, commercial: { creditLimit: 10000, outstandingBalance: 0 }, territoryId: 't1' });
-      
-      mockProductModel.find.mockResolvedValue([{
-        _id: 'prod1',
-        sku: 'SKU1',
-        name: 'Product 1',
-        pricing: { basePrice: 100, gstPercentage: 18 },
-        moq: 1
-      }]);
-
-      mockSchemeModel.find.mockResolvedValue([{
-        _id: 'scheme1',
-        name: 'Expired Scheme',
-        isActive: true,
-        validFrom: '2020-01-01',
-        validUntil: '2021-01-01'
-      }]);
-
-      await expect(
-        service.create('org1', 'user1', {
-          idempotencyKey: 'test2',
-          outletId: 'outlet1',
-          items: [{ productId: 'prod1', quantity: 2, unitPrice: 100, appliedSchemeId: 'scheme1' }]
-        } as any)
-      ).rejects.toThrow('Scheme Expired Scheme is expired or not yet started');
-    });
-  });
-
   describe('syncOfflineOrders', () => {
     it('should process multiple orders and return summary', async () => {
       jest.spyOn(service, 'create').mockImplementation(async (orgId, userId, data) => {

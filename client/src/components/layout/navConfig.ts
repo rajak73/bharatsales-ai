@@ -41,12 +41,12 @@ export const navGroups: NavGroup[] = [
     items: [
       { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard', roles: ALL_ROLES },
       { icon: BarChart3, label: 'Analytics', href: '/dashboard/analytics', roles: ['Organization Admin', 'Sales Manager'] },
-      { icon: MapPin, label: 'Live Map', href: '/dashboard/live-map', roles: ['Sales Manager'] },
+      { icon: MapPin, label: 'Live Map', href: '/dashboard/live-map', roles: ORG_AND_MANAGER },
       { icon: LayoutDashboard, label: 'Reports', href: '/dashboard/reports', roles: ['Organization Admin', 'Sales Manager', 'Distributor'] },
       { icon: Users, label: 'Team', href: '/dashboard/team', roles: ORG_AND_MANAGER },
       { icon: Trophy, label: 'Performance', href: '/dashboard/performance', roles: ['Sales Manager'] },
       { icon: Repeat, label: 'Outlet 360', href: '/dashboard/outlet-360', roles: MANAGER_AND_REP },
-      { icon: Receipt, label: 'Payments', href: '/dashboard/collections', roles: ['Distributor'] },
+      { icon: Receipt, label: 'Payments', href: '/dashboard/collections', roles: ['Organization Admin', 'Distributor'] },
       { icon: Gift, label: 'Incentives', href: '/dashboard/incentives', roles: ORG_AND_MANAGER },
     ]
   },

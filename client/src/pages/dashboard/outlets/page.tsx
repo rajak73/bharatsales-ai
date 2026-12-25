@@ -175,8 +175,7 @@ export default function OutletsPage() {
           address: newOutlet.address,
           state: newOutlet.state,
           pinCode: newOutlet.pinCode,
-          latitude: 0,
-          longitude: 0,
+          // No coordinates: the rep's first check-in pins the outlet.
           geofenceRadiusMeters: 100,
         },
         commercial: {
@@ -320,11 +319,13 @@ export default function OutletsPage() {
       hideBelow: 'lg',
       cell: (o) => {
         const place = [o.location?.state, o.location?.pinCode].filter(Boolean).join(' ');
+        const { latitude: lat, longitude: lng } = o.location ?? {};
         return (
           <div className="flex items-start gap-1 text-gray-700">
             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground-subtle" aria-hidden="true" />
             <span className="tabular-nums">
-              {place || `${o.location?.latitude?.toFixed(4) ?? '0.0000'}, ${o.location?.longitude?.toFixed(4) ?? '0.0000'}`}
+              {place || (lat && lng ? `${lat.toFixed(4)}, ${lng.toFixed(4)}` : '—')}
+              {!(lat && lng) && <span className="block text-xs text-foreground-subtle">No GPS pin yet</span>}
             </span>
           </div>
         );
@@ -481,7 +482,7 @@ export default function OutletsPage() {
         open={showAddModal}
         onClose={() => setShowAddModal(false)}
         title="Add outlet"
-        description="Outlets can be added to beats and receive orders once saved."
+        description="Outlets can be added to beats and receive orders once saved. The rep's first check-in saves the shop's GPS location."
         size="lg"
         dismissible={!creating}
         footer={

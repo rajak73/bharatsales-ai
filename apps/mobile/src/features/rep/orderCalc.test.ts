@@ -77,6 +77,29 @@ describe('calculateOrder', () => {
     expect(result.items[0].appliedSchemeId).toBeUndefined();
   });
 
+  describe('scheme choice', () => {
+    const scheme = (id: string, discountPercentage: number, validUntil = ''): Scheme => ({
+      id, organizationId: 'org1', name: id, description: '', type: 'PERCENTAGE_DISCOUNT',
+      isActive: true, applicableProductIds: [], minQuantity: 1, minOrderValue: 0, discountPercentage,
+      validFrom: '2020-01-01', validUntil, createdAt: '', updatedAt: '',
+    });
+    const discountWith = (schemes: Scheme[]) =>
+      calculateOrder([{ product: product(), quantity: 10 }], outlet('Maharashtra'), distributor('Maharashtra'), schemes).items[0];
+
+    it('applies the biggest discount, not the last scheme listed', () => {
+      const line = discountWith([scheme('big', 12), scheme('small', 5)]);
+      expect(line.appliedSchemeId).toBe('big');
+      expect(line.discount).toBeCloseTo(120);
+    });
+
+    // A cached scheme can still say isActive after it ends; the API would then
+    // refuse its discount, so the rep must not quote it to the shopkeeper.
+    it('ignores a scheme whose last day has passed', () => {
+      const line = discountWith([scheme('ended', 12, '2021-03-31'), scheme('current', 5)]);
+      expect(line.appliedSchemeId).toBe('current');
+    });
+  });
+
   it('flags creditExceeded when outstanding + grand total exceeds the outlet credit limit', () => {
     const result = calculateOrder(
       [{ product: product(), quantity: 1 }],
