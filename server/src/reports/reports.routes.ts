@@ -4,7 +4,7 @@ import { Resource, Action } from '@bharatsales/permissions';
 import { authenticate, requirePermission } from '../core/auth.middleware';
 import { audit } from '../core/audit.middleware';
 import { route, validateBody } from '../core/http';
-import type { ReportsService } from './reports.service';
+import { splitRecipients, type ReportsService } from './reports.service';
 import type { AuditService } from '../audit/audit.service';
 
 // The web app sends { reportName }; older callers/tests send { reportId }.
@@ -15,12 +15,17 @@ const runReportSchema = z
   })
   .refine((b) => !!(b.reportId || b.reportName), { message: 'reportId or reportName is required' });
 
+const isEmail = (v: string) => z.string().email().safeParse(v).success;
+
 const scheduleReportSchema = z.object({
   report: z.string().min(1),
-  frequency: z.string().min(1),
-  time: z.string().min(1),
-  recipients: z.string().min(1),
-  format: z.string().min(1),
+  frequency: z.enum(['Daily', 'Weekly', 'Monthly']),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm'),
+  recipients: z.string().refine(
+    (v) => { const to = splitRecipients(v); return to.length > 0 && to.every(isEmail); },
+    'Enter one or more email addresses, separated by commas',
+  ),
+  format: z.string().optional(), // always CSV; older clients still send it
 });
 
 export function createReportsRouter(deps: { reportsService: ReportsService; auditService: AuditService }): Router {

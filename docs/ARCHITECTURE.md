@@ -37,7 +37,7 @@ The API is a plain Express application. There is no framework DI or decorators: 
 2. `mongoose.connect(MONGODB_URI)`.
 3. `buildContainer(connection)` (`container.ts`) creates all models and services.
 4. `createApp(container)` (`app.ts`) builds the Express app; `app.listen(PORT)` (default 6002).
-5. `startScheduler(container)` (`scheduler.ts`) starts the node-cron jobs (Asia/Kolkata): inventory reservation cleanup every 15 minutes, target roll-up and missed-outlet notifications at midnight.
+5. `startScheduler(container)` (`scheduler.ts`) starts the node-cron jobs (Asia/Kolkata): inventory reservation cleanup and scheduled report emails (CSV, through Brevo) every 15 minutes, target roll-up and missed-outlet notifications at midnight.
 6. SIGTERM / SIGINT stop the scheduler, close the server and disconnect Mongo.
 
 ### Container (`container.ts`, `models.ts`)
@@ -104,7 +104,7 @@ Order creation, dispatch, collections and offline sync pushes run inside MongoDB
 ### Real-time and uploads
 - `GET /live-map/reps` returns the current rep positions. The web live map **polls it every 5 seconds**, skipping ticks while the tab is hidden, because a browser `EventSource` cannot send the Bearer token. `GET /live-map/stream` (Server-Sent Events, never compressed) exists, but no client uses it today.
 - `POST /uploads/visit-photo` (authenticated, `Visits:Create`) accepts one image of up to 5 MB. The type is detected from the file's bytes (JPEG / PNG / WebP). The image is stored through the storage provider under a server-generated 128-bit random name, and the route returns `{ url: "/uploads/<name>" }`.
-- `GET /uploads/<name>` is public, so `<img>` tags work without headers. The random name acts as the capability. It streams from GridFS first, then falls back to legacy files on the local disk (`server/uploads`, read-only), with `nosniff` and a sandboxing CSP header.
+- `GET /uploads/<name>` needs a signed-in user. A photo stored in GridFS records the uploading organisation and is served only to that organisation (and Super Admin); others get 404. Files stored before this, and legacy disk files, are served to any signed-in user. It streams from GridFS first, then falls back to legacy files on the local disk (`server/uploads`, read-only), with `nosniff` and a sandboxing CSP header.
 - Storage is chosen by `STORAGE_DRIVER`: `gridfs` (default) is bucket `uploads` in the same MongoDB database; `local` is the disk, for development only.
 
 ## Clients
