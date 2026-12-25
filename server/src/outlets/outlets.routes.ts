@@ -15,8 +15,9 @@ const locationSchema = z.object({
   address: z.string(),
   state: z.string(),
   pinCode: z.string(),
-  latitude: z.number(),
-  longitude: z.number(),
+  // Optional: an outlet without coordinates is geotagged by its first check-in.
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
   geofenceRadiusMeters: z.number().optional(),
 });
 

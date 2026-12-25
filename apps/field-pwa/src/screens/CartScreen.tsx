@@ -3,6 +3,7 @@ import { useCart } from '../contexts/CartContext';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../database/db';
 import { Trash2, Plus, Minus, CheckCircle2, ChevronLeft, Search, ArrowRight, Image as ImageIcon, AlertTriangle } from 'lucide-react';
+import { bestScheme } from '@bharatsales/api-client';
 import type { Scheme } from '@bharatsales/shared-types';
 import { useNavigate } from 'react-router-dom';
 
@@ -43,20 +44,10 @@ export function CartScreen() {
     for (const cartItem of cart) {
       let unitPrice = cartItem.product.pricing.basePrice;
       let quantity = cartItem.quantity;
-      let discount = 0;
-      let appliedSchemeId = undefined;
-      
-      // Basic scheme evaluation
-      for (const scheme of schemes) {
-        const isApplicable = scheme.applicableProductIds.length === 0 || scheme.applicableProductIds.includes(cartItem.product.id);
-        if (isApplicable && quantity >= scheme.minQuantity) {
-          if (scheme.type === 'PERCENTAGE_DISCOUNT' && scheme.discountPercentage) {
-            discount = (unitPrice * quantity) * (scheme.discountPercentage / 100);
-            appliedSchemeId = scheme.id;
-            if (!usedSchemes.find(s => s.id === scheme.id)) usedSchemes.push(scheme);
-          }
-        }
-      }
+      const scheme = bestScheme(schemes, cartItem.product.id, quantity);
+      const discount = scheme ? unitPrice * quantity * ((scheme.discountPercentage ?? 0) / 100) : 0;
+      const appliedSchemeId = scheme?.id;
+      if (scheme && !usedSchemes.includes(scheme)) usedSchemes.push(scheme);
 
       const itemSubTotal = (unitPrice * quantity) - discount;
       const gstAmount = itemSubTotal * (cartItem.product.pricing.gstPercentage / 100);

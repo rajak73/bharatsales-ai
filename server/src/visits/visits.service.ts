@@ -5,6 +5,9 @@ import { Outlet } from '../schemas/outlet.schema';
 import { Order } from '../schemas/order.schema';
 import { calculateDistanceMeters } from '../common/geo.util';
 
+/** A check-in fix rougher than this is not saved as an outlet's location. */
+const GEOTAG_MAX_ACCURACY_METERS = 50;
+
 export class VisitsService {
   constructor(
     private visitModel: Model<Visit>,
@@ -38,9 +41,6 @@ export class VisitsService {
       throw new NotFoundException('Outlet not found');
     }
 
-    let distanceFromOutlet = 0;
-    let isWithinGeofence = true;
-    
     // Enforce GPS Validation (BRD Phase 6)
     // Use the outlet's configured radius, falling back to 50 meters if undefined.
     const GEOFENCE_RADIUS = outlet.location?.geofenceRadiusMeters || 50; 
@@ -65,18 +65,25 @@ export class VisitsService {
     const outletLat = outlet.location?.latitude ?? (outlet.location as any)?.coordinates?.lat;
     const outletLng = outlet.location?.longitude ?? (outlet.location as any)?.coordinates?.lng;
 
-    if (outletLat !== undefined && outletLng !== undefined) {
-      distanceFromOutlet = calculateDistanceMeters(
-        data.lat,
-        data.lng,
-        outletLat,
-        outletLng
+    // An outlet added without a map pin (no coordinates, or the old 0,0
+    // placeholder) is not geotagged yet: its first accurate check-in saves the
+    // rep's position as the outlet location instead of blocking every visit.
+    const geotagged = Boolean(outletLat && outletLng);
+    let distanceFromOutlet = 0;
+    let geotaggedOutlet = false;
+    if (geotagged) {
+      distanceFromOutlet = calculateDistanceMeters(data.lat, data.lng, outletLat, outletLng);
+      if (distanceFromOutlet > GEOFENCE_RADIUS) {
+        throw new BadRequestException(`Check-in blocked. You are ${Math.round(distanceFromOutlet)}m away from the outlet. Must be within ${GEOFENCE_RADIUS}m.`);
+      }
+    } else if (data.accuracy != null && data.accuracy <= GEOTAG_MAX_ACCURACY_METERS) {
+      // Only while the outlet is still untagged, so two reps checking in at
+      // the same time cannot overwrite each other's pin.
+      const { modifiedCount } = await this.outletModel.updateOne(
+        { _id: outlet._id, organizationId, 'location.latitude': { $in: [0, null] }, 'location.longitude': { $in: [0, null] } },
+        { $set: { 'location.latitude': data.lat, 'location.longitude': data.lng } },
       );
-      isWithinGeofence = distanceFromOutlet <= GEOFENCE_RADIUS;
-    }
-
-    if (!isWithinGeofence) {
-      throw new BadRequestException(`Check-in blocked. You are ${Math.round(distanceFromOutlet)}m away from the outlet. Must be within ${GEOFENCE_RADIUS}m.`);
+      geotaggedOutlet = modifiedCount === 1;
     }
 
     const visit = new this.visitModel({
@@ -86,7 +93,10 @@ export class VisitsService {
       checkInTime: new Date(),
       checkInLocation: { lat: data.lat, lng: data.lng, accuracy: data.accuracy },
       distanceFromOutlet: Math.round(distanceFromOutlet),
-      isWithinGeofence,
+      // False only when there was no location to check against and this fix
+      // was too rough to become one: the visit is then unverified.
+      isWithinGeofence: geotagged || geotaggedOutlet,
+      geotaggedOutlet,
       photoUrl: data.photoUrl,
       idempotencyKey: data.idempotencyKey,
       status: 'Active'

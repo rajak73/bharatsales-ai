@@ -1,3 +1,4 @@
+import { bestScheme } from '@bharatsales/api-client';
 import type { Product, Outlet, Distributor, Scheme } from '@bharatsales/shared-types';
 
 export interface CartItem {
@@ -58,18 +59,9 @@ export function calculateOrder(
   for (const cartItem of cart) {
     const unitPrice = cartItem.product.pricing.basePrice;
     const quantity = cartItem.quantity;
-    let discount = 0;
-    let appliedSchemeId: string | undefined;
-
-    for (const scheme of schemes) {
-      const isApplicable = scheme.applicableProductIds.length === 0 || scheme.applicableProductIds.includes(cartItem.product.id);
-      if (isApplicable && quantity >= scheme.minQuantity) {
-        if (scheme.type === 'PERCENTAGE_DISCOUNT' && scheme.discountPercentage) {
-          discount = unitPrice * quantity * (scheme.discountPercentage / 100);
-          appliedSchemeId = scheme.id;
-        }
-      }
-    }
+    const scheme = bestScheme(schemes, cartItem.product.id, quantity);
+    const discount = scheme ? unitPrice * quantity * ((scheme.discountPercentage ?? 0) / 100) : 0;
+    const appliedSchemeId = scheme?.id;
 
     const itemSubTotal = unitPrice * quantity - discount;
     const gstAmount = itemSubTotal * (cartItem.product.pricing.gstPercentage / 100);

@@ -12,6 +12,8 @@ export interface Visit extends Document {
   photoUrl?: string;
   distanceFromOutlet?: number;
   isWithinGeofence?: boolean;
+  /** This check-in saved the outlet's (previously unknown) location. */
+  geotaggedOutlet?: boolean;
   status: string;
   activities?: any[];
   idempotencyKey?: string;
@@ -33,6 +35,7 @@ export const VisitSchema = new Schema(
     photoUrl: { type: String },
     distanceFromOutlet: { type: Number },
     isWithinGeofence: { type: Boolean },
+    geotaggedOutlet: { type: Boolean },
     status: { type: String, required: true, enum: ['Active', 'Completed'] },
     activities: { type: [Object], default: [] },
     idempotencyKey: { type: String },

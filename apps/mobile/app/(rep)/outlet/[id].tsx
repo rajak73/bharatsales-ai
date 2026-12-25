@@ -32,7 +32,7 @@ export default function OutletVisitScreen() {
   const [activeVisitId, setActiveVisitId] = useState<string | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [geofenceWarning, setGeofenceWarning] = useState('');
+  const [notice, setNotice] = useState<{ tone: 'success' | 'warning'; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const userId = useSessionStore((s) => (s.user as any)?.id ?? (s.user as any)?._id);
   // One idempotency key per check-in attempt. It is kept across retries of
@@ -96,7 +96,7 @@ export default function OutletVisitScreen() {
     setStatus('checking_in');
     setBusy(true);
     setError('');
-    setGeofenceWarning('');
+    setNotice(null);
     try {
       const loc = await getCurrentLocation();
       const photoUrl = await uploadCapturedPhoto({ uri: photoUri }, `visit-${outlet.id}.jpg`);
@@ -107,8 +107,10 @@ export default function OutletVisitScreen() {
       setActiveVisitId(visitId);
       setStatus('checked_in');
       await setStoredActiveVisit({ outletId: outlet.id, visitId, userId, checkedInAt: nowMs() });
-      if (!visit.isWithinGeofence) {
-        setGeofenceWarning(`You checked in from ${visit.distanceFromOutlet}m away. This is outside the allowed radius and has been flagged.`);
+      if (visit.geotaggedOutlet) {
+        setNotice({ tone: 'success', message: 'Location saved for this outlet. Future check-ins are verified against it.' });
+      } else if (!visit.isWithinGeofence) {
+        setNotice({ tone: 'warning', message: 'This outlet has no GPS pin yet and your signal was too weak to save one, so this visit is unverified.' });
       }
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Failed to check in');
@@ -191,7 +193,7 @@ export default function OutletVisitScreen() {
 
         <View style={styles.body}>
           {error ? <Banner tone="danger" message={error} /> : null}
-          {geofenceWarning ? <Banner tone="warning" title="Outside geofence" message={geofenceWarning} /> : null}
+          {notice ? <Banner tone={notice.tone} message={notice.message} /> : null}
 
           {outstanding !== undefined && (
             <Card style={styles.balanceCard}>

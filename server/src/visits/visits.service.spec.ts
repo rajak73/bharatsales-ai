@@ -10,6 +10,7 @@ describe('VisitsService', () => {
 
   const mockOutletModel = {
     findOne: jest.fn(),
+    updateOne: jest.fn(),
   };
 
   class MockVisit {
@@ -65,6 +66,52 @@ describe('VisitsService', () => {
       await service.checkIn('user1', 'org1', { outletId: '507f1f77bcf86cd799439011', lat: 1, lng: 1, accuracy: 10, photoUrl: 'http://photo' });
 
       expect(mockVisitModel.findOne).toHaveBeenCalledWith({ user: 'user1', organizationId: 'org1', status: 'Active' });
+    });
+
+    describe('geofence', () => {
+      const outletAt = (location: object) =>
+        mockOutletModel.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue({ _id: 'o1', location }) });
+      const checkIn = (lat: number, lng: number, accuracy: number) =>
+        service.checkIn('user1', 'org1', { outletId: '507f1f77bcf86cd799439011', lat, lng, accuracy, photoUrl: 'http://photo' });
+
+      beforeEach(() => mockVisitModel.findOne.mockResolvedValue(null));
+
+      it('blocks a check-in outside the radius of a geotagged outlet', async () => {
+        outletAt({ latitude: 28.5245, longitude: 77.2066, geofenceRadiusMeters: 100 });
+        await expect(checkIn(28.5345, 77.2066, 10)).rejects.toThrow('Check-in blocked. You are 1112m away');
+        expect(mockOutletModel.updateOne).not.toHaveBeenCalled();
+      });
+
+      it('saves the first accurate check-in as the location of an outlet left at 0,0', async () => {
+        outletAt({ latitude: 0, longitude: 0, geofenceRadiusMeters: 100 });
+        mockOutletModel.updateOne.mockResolvedValue({ modifiedCount: 1 });
+
+        const visit: any = await checkIn(28.5245, 77.2066, 12);
+
+        expect(mockOutletModel.updateOne).toHaveBeenCalledWith(
+          { _id: 'o1', organizationId: 'org1', 'location.latitude': { $in: [0, null] }, 'location.longitude': { $in: [0, null] } },
+          { $set: { 'location.latitude': 28.5245, 'location.longitude': 77.2066 } },
+        );
+        expect(visit).toMatchObject({ geotaggedOutlet: true, isWithinGeofence: true });
+      });
+
+      it('does not pin an outlet from a rough fix, and marks the visit unverified', async () => {
+        outletAt({ address: 'x' });
+
+        const visit: any = await checkIn(28.5245, 77.2066, 400);
+
+        expect(mockOutletModel.updateOne).not.toHaveBeenCalled();
+        expect(visit).toMatchObject({ geotaggedOutlet: false, isWithinGeofence: false });
+      });
+
+      it('leaves a pin another rep saved a moment earlier alone', async () => {
+        outletAt({});
+        mockOutletModel.updateOne.mockResolvedValue({ modifiedCount: 0 });
+
+        const visit: any = await checkIn(28.5245, 77.2066, 12);
+
+        expect(visit).toMatchObject({ geotaggedOutlet: false, isWithinGeofence: false });
+      });
     });
   });
 

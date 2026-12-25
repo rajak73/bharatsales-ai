@@ -157,3 +157,4 @@ export * from './services/dispatch.service';
 export * from './services/schemes.service';
 export * from './services/tax-rates.service';
 export * from './services/price-lists.service';
+export * from './schemes';

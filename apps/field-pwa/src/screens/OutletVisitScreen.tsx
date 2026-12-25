@@ -27,7 +27,7 @@ export function OutletVisitScreen() {
   const { activeSession } = useAttendance();
   const [visitStatus, setVisitStatus] = useState<'pending' | 'checking_in' | 'checked_in'>('pending');
   const [activeVisitId, setActiveVisitId] = useState<string | null>(null);
-  const [geofenceWarning, setGeofenceWarning] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showCollection, setShowCollection] = useState(false);
   const [shopfrontPhoto, setShopfrontPhoto] = useState<File | null>(null);
@@ -66,7 +66,7 @@ export function OutletVisitScreen() {
 
     setVisitStatus('checking_in');
     setError(null);
-    setGeofenceWarning(null);
+    setNotice(null);
 
     if (!navigator.geolocation) {
       setError('Geolocation is not supported by your browser');
@@ -96,8 +96,10 @@ export function OutletVisitScreen() {
           setActiveVisitId(visit._id);
           setVisitStatus('checked_in');
 
-          if (!visit.isWithinGeofence) {
-            setGeofenceWarning(`You checked in from ${visit.distanceFromOutlet}m away. This is outside the allowed radius and has been flagged.`);
+          if (visit.geotaggedOutlet) {
+            setNotice({ ok: true, text: 'Location saved for this outlet. Future check-ins are verified against it.' });
+          } else if (!visit.isWithinGeofence) {
+            setNotice({ ok: false, text: 'This outlet has no GPS pin yet and your signal was too weak to save one, so this visit is unverified.' });
           }
         } catch (err: any) {
           setError(err.response?.data?.message || 'Failed to check in');
@@ -142,10 +144,12 @@ export function OutletVisitScreen() {
           </div>
         )}
 
-        {geofenceWarning && (
-          <div className="p-4 bg-amber-50 text-amber-800 rounded-xl border border-amber-200 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-600" />
-            <p className="text-sm font-medium">{geofenceWarning}</p>
+        {notice && (
+          <div className={`p-4 rounded-xl border flex items-start gap-3 ${notice.ok ? 'bg-green-50 text-green-800 border-green-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
+            {notice.ok
+              ? <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-green-600" />
+              : <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-600" />}
+            <p className="text-sm font-medium">{notice.text}</p>
           </div>
         )}
 

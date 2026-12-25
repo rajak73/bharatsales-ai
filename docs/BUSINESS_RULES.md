@@ -12,6 +12,11 @@ Outlet check-in is evaluated server-side using:
 
 Decision: Verified / Retry / Exception / Blocked
 
+An outlet saved without coordinates (or with the old 0,0 placeholder) is not
+geotagged yet. Its first check-in with GPS accuracy of 50 m or better saves
+the rep's position as the outlet location (`Visit.geotaggedOutlet`); until
+then check-ins are allowed and recorded as unverified (`isWithinGeofence: false`).
+
 ## BR-003: GPS Accuracy Storage
 GPS accuracy and exception reason MUST be stored with every geofence decision for audit purposes.
 
@@ -127,7 +132,11 @@ Two tenant settings (Settings page) send a new order to Pending_Approval:
 - **Order approval threshold**: the order's grand total is above it.
 - **Discount authority**: a line's discount, as a percentage of its value, is
   above the authority plus the discount of the scheme applied to the line
-  (if the line qualifies for that scheme).
+  (if the line qualifies for that scheme and the scheme is running: switched
+  on, and today in IST falls within its validFrom..validUntil days, both
+  included). The apps apply the best running scheme (BR-021). A scheme that
+  ended before an offline order synced does not reject the order; its
+  discount is simply judged against the authority alone.
 
 A blank setting turns its rule off. The approval request lists every reason
 the order needs approval, alongside BR-022 minimum price and MOQ exceptions.

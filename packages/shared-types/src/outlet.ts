@@ -12,8 +12,9 @@ export interface Outlet {
     address: string;
     state: string;
     pinCode: string;
-    latitude: number;
-    longitude: number;
+    /** Unset until the outlet is pinned or its first check-in geotags it. */
+    latitude?: number;
+    longitude?: number;
     geofenceRadiusMeters: number;
   };
   commercial: {

@@ -117,7 +117,8 @@ describe('Gap Verification (e2e)', () => {
       await connection.collection('outlets').insertOne({
         _id: gpsOutletId,
         organizationId: 'org-1',
-        location: { latitude: 0, longitude: 0, geofenceRadiusMeters: 50 },
+        // A real pin: 0,0 means "not geotagged yet" and is set by the first check-in.
+        location: { latitude: 28.6139, longitude: 77.209, geofenceRadiusMeters: 50 },
         code: 'O-GPS-GAP2', name: 'GPS Test', status: 'Active'
       } as any);
 
