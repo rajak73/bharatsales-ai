@@ -109,7 +109,7 @@ export function buildContainer(conn: Connection, opts: ContainerOptions = {}) {
 
   // Platform / reporting
   const supportService = new SupportService(m.SupportTicket);
-  const reportsService = new ReportsService(m.Order, m.Outlet, m.ReportJob, m.ScheduledReport, hierarchyService);
+  const reportsService = new ReportsService(m.Order, m.Outlet, m.ReportJob, m.ScheduledReport, hierarchyService, emailProvider);
   const analyticsService = new AnalyticsService(m.Order, m.Collection, m.Visit, m.User, m.Outlet, m.Target, m.Inventory, m.Product);
   const superadminService = new SuperadminService(
     m.Tenant, m.User, m.PlatformSettings, m.Session, conn, auditService, notificationsService,

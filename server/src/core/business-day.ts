@@ -12,7 +12,7 @@
  */
 export const BUSINESS_TIME_ZONE = 'Asia/Kolkata';
 
-const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+export const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface DayRange {

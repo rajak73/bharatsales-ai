@@ -1,7 +1,13 @@
 import { Logger } from '../core/logger';
 
+/** A file sent with an email; `content` is base64. */
+export interface EmailAttachment {
+  name: string;
+  content: string;
+}
+
 export interface IEmailProvider {
-  sendEmail(to: string, subject: string, body: string): Promise<boolean>;
+  sendEmail(to: string, subject: string, body: string, attachments?: EmailAttachment[]): Promise<boolean>;
 }
 
 // Brevo's API field is literally named `htmlContent` — every caller of
@@ -36,7 +42,7 @@ export class BrevoEmailProvider implements IEmailProvider {
   private senderEmail = process.env.BREVO_SENDER_EMAIL;
   private senderName = process.env.BREVO_SENDER_NAME || 'BharatSales AI';
 
-  async sendEmail(to: string, subject: string, body: string): Promise<boolean> {
+  async sendEmail(to: string, subject: string, body: string, attachments?: EmailAttachment[]): Promise<boolean> {
     if (!this.apiKey) {
       this.logger.debug(`[Development Mode] Email to ${to}. Subject: ${subject}`);
       return true;
@@ -55,6 +61,7 @@ export class BrevoEmailProvider implements IEmailProvider {
           to: [{ email: to }],
           subject,
           htmlContent: body,
+          ...(attachments?.length ? { attachment: attachments } : {}),
         }),
       });
 

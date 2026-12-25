@@ -9,7 +9,7 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 - **No AI or ML features.** Despite the product name, no AI model or external AI provider is integrated.
 - **SSO is mock only.** `/auth/sso/google` and `/auth/sso/microsoft` are mocks that are only mounted with `MOCK_SSO_ENABLED=true` outside production. No real OAuth integration exists.
 - **SMS OTP is not implemented.** `TwilioSMSProvider` logs "NOT sent" even when Twilio credentials are set. OTPs are delivered by email only (Brevo).
-- **Email, SMS and WhatsApp need Brevo.** Without `BREVO_API_KEY`, emails and notifications are only logged. WhatsApp sending also needs an approved Brevo WhatsApp sender and templates.
+- **Email, SMS and WhatsApp need Brevo.** Without `BREVO_API_KEY`, emails (including scheduled reports) and notifications are only logged. Scheduled reports are CSV only, and are not sent while the free Render instance sleeps. WhatsApp sending also needs an approved Brevo WhatsApp sender and templates.
 - **Unused shared packages.** `packages/business-rules`, `validation`, `config` and `i18n` are not imported by any app. There is no Hindi or other translation in the UIs.
 - **No pagination.** List endpoints return full arrays scoped to the caller. This is fine at demo scale but will not scale to very large tenants.
 
@@ -37,6 +37,5 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 - **Render free plan:** the service sleeps after about 15 minutes idle, and the first request can take up to a minute. It runs a single instance. The cron jobs (`scheduler.ts`) run inside the API process, so scaling to several instances would run each job once per instance.
 - **Batch sync endpoints are unused.** `GET /sync/pull` and `POST /sync/push` exist and are tested, but both field clients replay their queues through the regular endpoints ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)).
 - **Offline conflicts are not resolved interactively.** A rejected queued item becomes "failed" with the server's message, and the user can only retry or discard it.
-- **Uploaded photos are public by URL.** `GET /uploads/<name>` needs no auth, and the 128-bit random name is the only protection.
 - **No migrations framework.** Schema changes rely on Mongoose defaults. Restoring data means an Atlas backup.
 - **No load testing, APM, log aggregation or alerting.** Monitoring is limited to the Render health check (`/health`) and Render logs.

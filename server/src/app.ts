@@ -145,7 +145,7 @@ export function createApp(c: Container): Express {
   // Public
   app.use('/', createAppRouter());
   app.use('/health', createHealthRouter(c.connection));
-  // GET /uploads/:file is public (GridFS, then legacy disk files); POST is authenticated.
+  // GET /uploads/:file (GridFS, then legacy disk files) and POST both need a signed-in user.
   app.use('/uploads', createUploadsRouter(c));
   app.use('/auth', createAuthRouter(c));
 

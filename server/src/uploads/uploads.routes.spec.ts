@@ -83,11 +83,13 @@ describe('POST /uploads/visit-photo', () => {
   });
 });
 
-describe('GridFS uploads: upload + public fetch', () => {
+describe('GridFS uploads: upload + signed-in fetch', () => {
   let conn: Connection;
   let app: express.Express;
   let legacyDir: string;
-  const token = () => jwt.sign({ sub: 'u1', orgId: 'org1', role: 'Sales Representative' }, process.env.JWT_SECRET as string);
+  const tokenFor = (orgId: string, role = 'Sales Representative') => jwt.sign({ sub: 'u1', orgId, role }, process.env.JWT_SECRET as string);
+  const token = () => tokenFor('org1');
+  const get = (url: string, bearer = token()) => request(app).get(url).set('Authorization', `Bearer ${bearer}`);
 
   beforeAll(async () => {
     const uri = process.env.MONGODB_URI;
@@ -107,7 +109,7 @@ describe('GridFS uploads: upload + public fetch', () => {
     fs.rmSync(legacyDir, { recursive: true, force: true });
   });
 
-  it('stores the photo in GridFS and serves it back without auth', async () => {
+  it('stores the photo in GridFS and serves it back to its organisation', async () => {
     const up = await request(app)
       .post('/uploads/visit-photo')
       .set('Authorization', `Bearer ${token()}`)
@@ -117,8 +119,9 @@ describe('GridFS uploads: upload + public fetch', () => {
 
     const stored = await conn.db!.collection(`${UPLOADS_BUCKET}.files`).findOne({ filename: up.body.url.split('/').pop() });
     expect(stored?.length).toBe(WEBP.length);
+    expect(stored?.metadata?.organizationId).toBe('org1');
 
-    const res = await request(app).get(up.body.url).buffer(true).parse((r, cb) => {
+    const res = await get(up.body.url).buffer(true).parse((r, cb) => {
       const chunks: Buffer[] = [];
       r.on('data', (c: Buffer) => chunks.push(c));
       r.on('end', () => cb(null, Buffer.concat(chunks)));
@@ -128,24 +131,36 @@ describe('GridFS uploads: upload + public fetch', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(Buffer.compare(res.body as Buffer, WEBP)).toBe(0);
 
-    const head = await request(app).head(up.body.url).expect(200);
+    const head = await request(app).head(up.body.url).set('Authorization', `Bearer ${token()}`).expect(200);
     expect(head.headers['content-length']).toBe(String(WEBP.length));
   });
 
+  it('keeps photos away from anyone signed out or in another organisation', async () => {
+    const up = await request(app)
+      .post('/uploads/visit-photo')
+      .set('Authorization', `Bearer ${token()}`)
+      .attach('photo', JPEG, 'selfie.jpg')
+      .expect(201);
+
+    await request(app).get(up.body.url).expect(401);
+    await get(up.body.url, tokenFor('org2')).expect(404);
+    await get(up.body.url, tokenFor('platform', 'Super Admin')).expect(200);
+  });
+
   it('returns 404 for a well-formed name that does not exist', async () => {
-    const res = await request(app).get(`/uploads/${'a'.repeat(32)}.jpg`).expect(404);
+    const res = await get(`/uploads/${'a'.repeat(32)}.jpg`).expect(404);
     expect(res.body.statusCode).toBe(404);
   });
 
-  it('returns 404 (not 401) for malformed names and path tricks', async () => {
-    await request(app).get('/uploads/..%2F..%2Fetc%2Fpasswd').expect(404);
-    await request(app).get(`/uploads/${'A'.repeat(32)}.jpg`).expect(404);
-    await request(app).get(`/uploads/${'a'.repeat(32)}.html`).expect(404);
-    await request(app).get('/uploads/visit-photo').expect(404);
+  it('returns 404 for malformed names and path tricks', async () => {
+    await get('/uploads/..%2F..%2Fetc%2Fpasswd').expect(404);
+    await get(`/uploads/${'A'.repeat(32)}.jpg`).expect(404);
+    await get(`/uploads/${'a'.repeat(32)}.html`).expect(404);
+    await get('/uploads/visit-photo').expect(404);
   });
 
   it('still serves legacy files from the old disk directory', async () => {
-    const res = await request(app).get('/uploads/1712345678901-old-photo.jpg').expect(200);
+    const res = await get('/uploads/1712345678901-old-photo.jpg').expect(200);
     expect(res.headers['content-type']).toBe('image/jpeg');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });

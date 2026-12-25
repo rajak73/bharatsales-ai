@@ -20,6 +20,7 @@ export function scheduledJobs(c: Container): Job[] {
     { name: 'targets-rollup', expression: '0 0 * * *', run: () => c.targetsService.rollupExpiredTargets() },
     // was @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT) on BeatsService.notifyMissedOutlets
     { name: 'beats-missed-outlets', expression: '0 0 * * *', run: () => c.beatsService.notifyMissedOutlets() },
+    { name: 'scheduled-reports', expression: '*/15 * * * *', run: () => c.reportsService.sendDueSchedules() },
   ];
 }
 

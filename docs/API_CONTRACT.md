@@ -109,7 +109,7 @@ Every error has the same shape:
 | `/tracking` | `POST /bulk` (location pings), `GET /` |
 | `/live-map` | `GET /reps` (polled by the web every 5 s), `GET /stream` (Server-Sent Events) |
 | `/sync` | `GET /pull?lastSyncTimestamp=`, `POST /push` (`{ orders?, visits?, collections? }`), see [OFFLINE_SYNC.md](OFFLINE_SYNC.md) |
-| `/uploads` | `POST /visit-photo` (multipart field `photo`, JPEG/PNG/WebP ≤ 5 MB, returns `{ url }`); `GET /:filename` is public |
+| `/uploads` | `POST /visit-photo` (multipart field `photo`, JPEG/PNG/WebP ≤ 5 MB, returns `{ url }`); `GET /:filename` needs a signed-in user of the organisation that uploaded it |
 
 ### Reports, analytics, notifications
 | Mount | Routes |

@@ -45,7 +45,12 @@ const MAX_POLL_ATTEMPTS = 60;
 
 type RunState = 'running' | 'downloading' | 'done' | 'failed' | 'timeout';
 
-const EMPTY_SCHEDULE = { report: '', frequency: 'Daily', time: '08:00', recipients: '', format: 'PDF' };
+const EMPTY_SCHEDULE = { report: '', frequency: 'Daily', time: '08:00', recipients: '', format: 'CSV' };
+const FREQUENCIES = [
+  { value: 'Daily', label: 'Daily' },
+  { value: 'Weekly', label: 'Weekly, on Mondays' },
+  { value: 'Monthly', label: 'Monthly, on the 1st' },
+];
 
 export default function ReportsPage() {
   const toast = useToast();
@@ -415,7 +420,7 @@ export default function ReportsPage() {
         onClose={closeSchedule}
         dismissible={!scheduling}
         title="Schedule report"
-        description="We'll email the report to the recipients on this schedule."
+        description="We email the report as a CSV file at this time (India time)."
         footer={
           <>
             <Button variant="outline" onClick={closeSchedule} disabled={scheduling}>
@@ -447,7 +452,7 @@ export default function ReportsPage() {
               label="Frequency"
               value={schedule.frequency}
               onChange={(e) => setSchedule({ ...schedule, frequency: e.target.value })}
-              options={['Daily', 'Weekly', 'Monthly'].map((f) => ({ value: f, label: f }))}
+              options={FREQUENCIES}
             />
             <Input
               label="Time"
@@ -461,20 +466,16 @@ export default function ReportsPage() {
             label="Recipients"
             required
             type="email"
+            multiple
             autoComplete="email"
             placeholder="name@company.com"
+            helperText="Separate several addresses with commas"
             value={schedule.recipients}
             onChange={(e) => {
               setSchedule({ ...schedule, recipients: e.target.value });
               setScheduleErrors((er) => ({ ...er, recipients: undefined }));
             }}
             error={scheduleErrors.recipients}
-          />
-          <Select
-            label="Format"
-            value={schedule.format}
-            onChange={(e) => setSchedule({ ...schedule, format: e.target.value })}
-            options={['PDF', 'Excel', 'CSV'].map((f) => ({ value: f, label: f }))}
           />
         </form>
       </Modal>

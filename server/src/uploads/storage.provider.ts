@@ -13,14 +13,16 @@ export interface StoredFile {
   stream: Readable;
   contentType: string;
   length: number;
+  /** Organisation that uploaded it; unset for files stored before this was recorded. */
+  organizationId?: string;
 }
 
 export interface IStorageProvider {
   /**
-   * Persists `buffer` and returns the public URL/path it can be fetched from.
+   * Persists `buffer` and returns the URL path it is fetched from.
    * `filename` is always server-generated (never the client's original name).
    */
-  upload(buffer: Buffer, filename: string, contentType: string): Promise<string>;
+  upload(buffer: Buffer, filename: string, contentType: string, organizationId?: string): Promise<string>;
   /**
    * Opens a stored file for streaming, or resolves null when this provider
    * does not hold it (the caller then falls back to the legacy disk files).
@@ -52,10 +54,10 @@ export class GridFsStorageProvider implements IStorageProvider {
     return this.bucketInstance;
   }
 
-  async upload(buffer: Buffer, filename: string, contentType: string): Promise<string> {
+  async upload(buffer: Buffer, filename: string, contentType: string, organizationId?: string): Promise<string> {
     const bucket = this.bucket();
     await new Promise<void>((resolve, reject) => {
-      const stream = bucket.openUploadStream(filename, { metadata: { contentType } });
+      const stream = bucket.openUploadStream(filename, { metadata: { contentType, organizationId } });
       stream.once('error', reject);
       stream.once('finish', () => resolve());
       stream.end(buffer);
@@ -72,6 +74,7 @@ export class GridFsStorageProvider implements IStorageProvider {
       stream: bucket.openDownloadStream(file._id),
       contentType: (file.metadata?.contentType as string) || 'application/octet-stream',
       length: file.length,
+      organizationId: file.metadata?.organizationId as string | undefined,
     };
   }
 }

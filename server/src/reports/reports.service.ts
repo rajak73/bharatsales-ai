@@ -2,8 +2,10 @@ import { Model, isValidObjectId } from 'mongoose';
 import { Report, ReportStats, Order, Outlet, ReportJob, ScheduledReport } from '@bharatsales/shared-types';
 import { randomUUID } from 'crypto';
 import { Logger } from '../core/logger';
-import { ForbiddenException, NotFoundException, ConflictException } from '../core/http-errors';
+import { BadRequestException, ForbiddenException, NotFoundException, ConflictException } from '../core/http-errors';
 import type { HierarchyService } from '../hierarchy/hierarchy.service';
+import { renderEmailHtml, type IEmailProvider } from '../common/email.provider';
+import { IST_OFFSET_MS } from '../core/business-day';
 
 // The caller's identity as put on req.user by `authenticate`.
 export interface ReportUser {
@@ -33,6 +35,11 @@ function isoDateTime(value: unknown): string {
   return Number.isNaN(d.getTime()) ? '' : d.toISOString();
 }
 
+/** Schedule recipients as typed on the Reports page: separated by commas, semicolons or spaces. */
+export function splitRecipients(recipients: string): string[] {
+  return recipients.split(/[\s,;]+/).filter(Boolean);
+}
+
 function isoDate(value: unknown): string {
   return isoDateTime(value).slice(0, 10);
 }
@@ -48,6 +55,8 @@ export class ReportsService {
     // Optional: used to resolve a Sales Manager's team. Without it a Sales
     // Manager is scoped to their own records only (never widened to the org).
     private hierarchyService?: HierarchyService,
+    // Optional: sends scheduled reports. Without it no schedule is sent.
+    private emailProvider?: IEmailProvider,
   ) {}
 
   private predefinedReports: Report[] = [
@@ -102,13 +111,16 @@ export class ReportsService {
   }
 
   async scheduleReport(organizationId: string, payload: any): Promise<ScheduledReport> {
+    if (!this.predefinedReports.some((r) => r.name === payload.report)) {
+      throw new BadRequestException(`Unknown report "${payload.report}"`);
+    }
     const newSchedule = new this.scheduledReportModel({
       organizationId,
       name: payload.report,
       frequency: payload.frequency,
       time: payload.time,
-      recipients: payload.recipients,
-      format: payload.format,
+      recipients: splitRecipients(payload.recipients).join(', '),
+      format: 'CSV', // the only format sendDueSchedules produces
       status: 'Active'
     });
     return newSchedule.save();
@@ -180,11 +192,20 @@ export class ReportsService {
 
   private async generateReportAsync(organizationId: string, payload: any, jobId: string, scope: ReportScope = { kind: 'org' }) {
     await this.reportJobModel.updateOne({ jobId }, { progress: 20 });
+    const data = await this.buildCsv(organizationId, payload.reportId || payload.reportName, scope);
+    await this.reportJobModel.updateOne(
+      { jobId },
+      { status: 'Completed', progress: 100, data, url: `/api/reports/exports/${jobId}` },
+    );
+  }
+
+  /** One report's rows as CSV text; `report` is its id ('rep-01') or name. */
+  private async buildCsv(organizationId: string, report: string, scope: ReportScope): Promise<string> {
     const db = this.orderModel.db;
     let rows: string[][] = [];
     const distributorId = scope.kind === 'distributor' ? scope.distributorId : undefined;
 
-    switch (payload.reportId || payload.reportName) {
+    switch (report) {
       case 'rep-01':
       case 'Order Report': {
         const query: any = { organizationId, ...this.userFilter(scope, 'createdByUserId') };
@@ -338,16 +359,43 @@ export class ReportsService {
       }
     }
 
-    const csvData = rows.map(r => r.map(csvCell).join(',')).join('\n');
-    await this.reportJobModel.updateOne(
-      { jobId }, 
-      { 
-        status: 'Completed', 
-        progress: 100, 
-        data: csvData, 
-        url: `/api/reports/exports/${jobId}` 
+    return rows.map(r => r.map(csvCell).join(',')).join('\n');
+  }
+
+  /**
+   * Emails each active schedule that is due as a CSV attachment: daily at its
+   * time (IST), weekly on Mondays, monthly on the 1st. The scheduler calls this
+   * every 15 minutes. `lastSent` holds the IST date it last went out and is
+   * claimed before sending, so a schedule goes out once a day even when
+   * several API instances run the job.
+   */
+  async sendDueSchedules(now = new Date()): Promise<number> {
+    if (!this.emailProvider) return 0;
+    const ist = new Date(now.getTime() + IST_OFFSET_MS);
+    const today = ist.toISOString().slice(0, 10);
+    const clock = ist.toISOString().slice(11, 16);
+    const dueToday = (frequency: string) =>
+      frequency === 'Daily' || (frequency === 'Weekly' && ist.getUTCDay() === 1) || (frequency === 'Monthly' && ist.getUTCDate() === 1);
+
+    let sent = 0;
+    const schedules = await this.scheduledReportModel.find({ status: 'Active', lastSent: { $ne: today } }).exec();
+    for (const schedule of schedules) {
+      if (!dueToday(schedule.frequency) || schedule.time > clock) continue;
+      const claim = await this.scheduledReportModel.updateOne({ _id: schedule._id, lastSent: { $ne: today } }, { lastSent: today });
+      if (claim.modifiedCount !== 1) continue;
+      try {
+        const csv = await this.buildCsv(schedule.organizationId, schedule.name, { kind: 'org' });
+        const attachment = { name: `${schedule.name.replace(/\s+/g, '_')}_${today}.csv`, content: Buffer.from(csv).toString('base64') };
+        const body = renderEmailHtml(schedule.name, `Your ${schedule.frequency.toLowerCase()} ${schedule.name} for ${today} is attached as a CSV file.`);
+        for (const to of splitRecipients(schedule.recipients)) {
+          await this.emailProvider.sendEmail(to, `${schedule.name} · ${today}`, body, [attachment]);
+        }
+        sent++;
+      } catch (err) {
+        this.logger.error(`Scheduled report "${schedule.name}" for ${schedule.organizationId} failed`, err as Error);
       }
-    );
+    }
+    return sent;
   }
 
   // A job is visible to whoever ran it; an Organization Admin may see any job

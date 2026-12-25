@@ -4,7 +4,7 @@ import * as path from 'path';
 import { randomBytes } from 'crypto';
 import { Resource, Action } from '@bharatsales/permissions';
 import { authenticate, requirePermission } from '../core/auth.middleware';
-import { route } from '../core/http';
+import { route, type AuthedRequest } from '../core/http';
 import { BadRequestException } from '../core/http-errors';
 import { detectImageExtension, ImageExtension } from './image-type';
 import type { IStorageProvider } from './storage.provider';
@@ -26,8 +26,8 @@ const upload = multer({
 });
 
 function setServeHeaders(res: express.Response) {
-  // Private: photos are only reachable by their unguessable name, so shared
-  // caches/CDNs must not keep them; the owning browser/app may for a day.
+  // Private: shared caches/CDNs must not keep staff selfies and shop photos;
+  // the signed-in browser/app may for a day.
   res.setHeader('Cache-Control', 'private, max-age=86400');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
@@ -42,15 +42,25 @@ export function createUploadsRouter(deps: {
   const staticDir = deps.staticDir ?? path.join(process.cwd(), 'uploads');
   const router = Router();
 
-  // ---- Public reads: GET/HEAD /uploads/:filename --------------------------
-  // No auth header needed so <img>/<Image> can load them (the shipped APK
-  // relies on this); the 128-bit random filename is the capability.
-  const serveStored: RequestHandler<{ filename: string }> = async (req, res, next) => {
-    const filename = req.params.filename;
+  // Visit photos and attendance selfies are personal data, so reading one
+  // needs a signed-in user, not just its URL. No app shows them from the
+  // server (the camera screens preview the local file), so no header-less
+  // <img> depends on them being public.
+  router.use(authenticate);
+
+  // ---- Reads: GET/HEAD /uploads/:filename ---------------------------------
+  // A photo stored with its organisation is served only inside that
+  // organisation; another one's answers 404, as a missing file does.
+  const serveStored: RequestHandler = async (req, res, next) => {
+    const { params: { filename }, user } = req as AuthedRequest;
     if (!STORED_FILENAME_RE.test(filename) || !storageProvider.open) return next();
     try {
       const file = await storageProvider.open(filename);
       if (!file) return next();
+      if (file.organizationId && file.organizationId !== user.orgId && user.role !== 'Super Admin') {
+        file.stream.destroy();
+        return next();
+      }
       const ext = path.extname(filename) as ImageExtension;
       res.status(200);
       res.setHeader('Content-Type', CONTENT_TYPES[ext] ?? file.contentType);
@@ -80,15 +90,12 @@ export function createUploadsRouter(deps: {
       setHeaders: (res) => setServeHeaders(res),
     }),
   );
-  // A missing file is a 404, not a 401 from the authenticated routes below.
   router.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl.split('?')[0]}`, error: 'Not Found', statusCode: 404 });
   });
 
-  // ---- Authenticated writes ----------------------------------------------
-  router.use(authenticate);
-
+  // ---- Writes ------------------------------------------------------------
   // Shared by outlet-visit shopfront photos and attendance selfies — both are
   // only ever captured by a Sales Representative, who holds Visits:Create.
   // Oversized files → 413 via the central error handler (multer LIMIT_FILE_SIZE).
@@ -105,7 +112,7 @@ export function createUploadsRouter(deps: {
         throw new BadRequestException('Only JPEG, PNG, or WebP images are allowed');
       }
       const filename = `${randomBytes(16).toString('hex')}${ext}`;
-      const url = await storageProvider.upload(file.buffer, filename, CONTENT_TYPES[ext]);
+      const url = await storageProvider.upload(file.buffer, filename, CONTENT_TYPES[ext], req.user.orgId);
       return { url };
     }));
 
