@@ -49,11 +49,9 @@ const NOINDEX_PREFIXES = [
   '/login',
   '/onboarding',
   '/invite',
-  '/device-verify',
   '/verify-email',
   '/forgot-password',
   '/reset-password',
-  '/force-password-reset',
 ];
 
 export function isNoIndex(path: string): boolean {
