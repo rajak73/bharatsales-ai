@@ -18,7 +18,7 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 - **Push notifications do not work end-to-end.** The app gets an Expo push token (`src/lib/registerPushNotifications.ts`) and the API stores it (`POST /auth/push-token`), but **the API never sends a push**: there is no Expo or FCM push call anywhere in `server`. Standalone Android builds also need Firebase Cloud Messaging (FCM) credentials configured in EAS (a `google-services.json` / FCM v1 key), and none are set up (`app.json` has no `googleServicesFile`). In-app notifications (`GET /notifications`) work.
 - **No iOS build.** `app.json` has an iOS bundle id and permission strings, but no iOS build has been configured, signed or tested (no Apple credentials, no iOS-specific `eas.json` settings). Only Android APKs are distributed.
 - **No background location.** `ACCESS_BACKGROUND_LOCATION` is blocked in `app.json`. Location pings for the live map are recorded only while the app is open during a working day.
-- **Manual versioning.** `eas.json` uses `appVersionSource: "local"`, so `android.versionCode` in `app.json` must be bumped by hand before each distributed build. The code is at versionCode 6, while the latest published APK is v1.0.4 (build 5).
+- **Manual versioning.** `eas.json` uses `appVersionSource: "local"`, so `android.versionCode` in `app.json` must be bumped by hand before each distributed build. The current published build number is available on the [release page](https://github.com/rajak73/bharatsales-ai/releases/latest).
 - **APK distribution is sideloading.** Users must allow "Install unknown apps". There is no Play Store listing.
 - **The installed APK pins the API contract.** Shipped APKs call `https://bharatsales-ai.onrender.com` with fixed paths, so API routes and response shapes cannot change incompatibly.
 
@@ -30,7 +30,7 @@ This lists the current, verifiable limitations of the code on this branch. Each 
 ## Web dashboard
 
 - **The live map polls.** `pages/dashboard/live-map` polls `GET /live-map/reps` every 5 seconds, skipping ticks while the tab is hidden, because a browser `EventSource` cannot send the Bearer token. The SSE endpoint `GET /live-map/stream` exists but is unused. Positions are only as fresh as the reps' last pings.
-- **Few unit tests for `client`.** Vitest covers the session helpers, the id normaliser, the role guard and the route table (`client/src/**/*.test.ts(x)`). The pages themselves are covered only by the Playwright E2E suite in `e2e/`, which needs local servers and a seeded database.
+- **Few unit tests for `client`.** Vitest covers the session helpers, the id normaliser, the role guard, the route table, the beat planner, local dates, SEO tags, guide content, the navigation config and the Tailwind content scan (`git ls-files 'client/src/*.test.*'`). The pages themselves are covered only by the Playwright E2E suite in `e2e/`, which needs local servers and a seeded database.
 
 ## API and infrastructure
 

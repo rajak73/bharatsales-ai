@@ -216,7 +216,7 @@ The full step-by-step guide (Atlas, Render, Vercel, Android and a post-deploy ch
 
 **Download:** [BharatSales-AI-v1.0.6.apk](https://github.com/rajak73/bharatsales-ai/releases/download/v1.0.6-android/BharatSales-AI-v1.0.6.apk) (version 1.0.6, build 7). Open the link on an Android phone and allow "Install unknown apps" when prompted. The APK talks to the production API at `https://bharatsales-ai.onrender.com`.
 
-The code in `apps/mobile/app.json` is already at `versionCode` 6, which has not been built or published yet.
+The code in `apps/mobile/app.json` is at `versionCode` 7, matching the published build. Before the next distributed build, bump it to the next unused build number.
 
 **Build a new APK** with [EAS](https://docs.expo.dev/build/introduction/) (you need an Expo account with access to the project in `app.json` → `extra.eas.projectId`):
 
@@ -226,9 +226,10 @@ cd apps/mobile
 #    eas.json uses appVersionSource "local", so EAS does not bump it for the preview profile.
 npx eas-cli login
 npx eas-cli build -p android --profile preview   # buildType "apk", EXPO_PUBLIC_API_URL from eas.json
-# 2. Download the .apk from the build page, then publish it, e.g.:
-gh release create v1.0.5-android BharatSales-AI-v1.0.5.apk --title "Android v1.0.5" --notes "..."
+# 2. Copy the EAS artifact URL from the build page.
 ```
+
+To publish the APK, open the **Release Android APK** workflow on the repository's Actions tab and choose **Run workflow**. Enter the EAS artifact URL, the user-visible version, and the Android `versionCode` as the three workflow inputs. The workflow checks the signing key, package, version, and build number before creating the release.
 
 Before building, EAS runs the `eas-build-post-install` script, which builds `shared-types`, `permissions` and `api-client`. Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#5-android-apk-eas).
 

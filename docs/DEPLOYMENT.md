@@ -170,8 +170,8 @@ cd apps/mobile
 
 # 1. Bump the version. eas.json has "appVersionSource": "local", so the
 #    numbers in app.json are used as-is (the preview profile does not auto-increment).
-#    - android.versionCode: +1 on every build you distribute (currently 6)
-#    - expo.version: user-visible version, e.g. 1.0.4 -> 1.0.5
+#    - android.versionCode: +1 on every build you distribute (the published build is 7)
+#    - expo.version: user-visible version, e.g. 1.0.6 -> 1.0.7
 
 # 2. Log in and build an installable APK
 npx eas-cli login
@@ -184,13 +184,7 @@ npx eas-cli build -p android --profile preview
 
 On the EAS server, the `eas-build-post-install` script in `apps/mobile/package.json` builds `shared-types`, `permissions` and `api-client` before bundling.
 
-**Publish it as a GitHub release** (name the file like the existing ones):
-
-```bash
-gh release create v1.0.5-android ./BharatSales-AI-v1.0.5.apk \
-  --title "BharatSales AI Android v1.0.5" \
-  --notes "versionCode 6. <what changed>"
-```
+**Publish it with the `Release Android APK` workflow.** Open the repository's Actions tab, select that workflow, choose **Run workflow**, and provide the EAS artifact URL, the user-visible version, and the Android `versionCode`. The workflow verifies the signing key, package, version, and build number before it creates the release.
 
 Then update the download link in `README.md`. The current published build is [v1.0.6 (build 7)](https://github.com/rajak73/bharatsales-ai/releases/download/v1.0.6-android/BharatSales-AI-v1.0.6.apk).
 
