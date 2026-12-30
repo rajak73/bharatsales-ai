@@ -13,9 +13,7 @@ import { rolesForRoute } from './components/layout/navConfig';
 // Public / marketing / auth
 const HomePage = lazy(() => import('./pages/page'));
 const ContactPage = lazy(() => import('./pages/contact/page'));
-const DeviceVerifyPage = lazy(() => import('./pages/device-verify/page'));
 const FeaturesPage = lazy(() => import('./pages/features/page'));
-const ForcePasswordResetPage = lazy(() => import('./pages/force-password-reset/page'));
 const ForgotPasswordPage = lazy(() => import('./pages/forgot-password/page'));
 const IndustriesPage = lazy(() => import('./pages/industries/page'));
 const InvitePage = lazy(() => import('./pages/invite/page'));
@@ -151,9 +149,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={publicPage(HomePage)} />
           <Route path="/contact" element={publicPage(ContactPage, 'Contact')} />
-          <Route path="/device-verify" element={publicPage(DeviceVerifyPage, 'Verify Device')} />
           <Route path="/features" element={publicPage(FeaturesPage, 'Features')} />
-          <Route path="/force-password-reset" element={publicPage(ForcePasswordResetPage, 'Reset Password')} />
           <Route path="/forgot-password" element={publicPage(ForgotPasswordPage, 'Forgot Password')} />
           <Route path="/guides" element={publicPage(GuidesPage, 'Field Sales Guides')} />
           <Route path="/guides/beat-planning" element={publicPage(BeatPlanningGuide, 'How to Plan Sales Beats')} />
